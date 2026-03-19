@@ -31,7 +31,7 @@ import {
   Cartesian2 as CesiumCartesian2,
   LabelStyle,
   Entity as CesiumEntity,
-  CallbackProperty,
+  CallbackPositionProperty,
   ConstantProperty,
   Math as CesiumMath,
   Material,
@@ -42,6 +42,7 @@ import {
 import * as Cesium from 'cesium';
 
 // EllipsoidalOccluder exists at runtime but is missing from Cesium's TS declarations
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const EllipsoidalOccluder = (Cesium as any).EllipsoidalOccluder as new (
   ellipsoid: typeof Ellipsoid.WGS84,
   cameraPosition: Cartesian3,
@@ -228,8 +229,7 @@ export default function FlightLayer({ flights, visible, showPaths, altitudeFilte
   } | null>(null);
 
   // Map of icao24 → individual primitive refs for incremental position updates
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const primitiveMapRef = useRef<Map<string, { billboard: any; label: any }>>(new Map());
+  const primitiveMapRef = useRef<Map<string, { billboard: ReturnType<BillboardCollection['add']> | null; label: ReturnType<LabelCollection['add']> | null }>>(new Map());
 
   /* ── Effect 1: Create / destroy primitive collections (viewer lifecycle) ── */
   useEffect(() => {
@@ -332,10 +332,10 @@ export default function FlightLayer({ flights, visible, showPaths, altitudeFilte
         backingEntity = new CesiumEntity({
           id: `flight-${f.icao24}`,
           name: callLabel,
-          position: new CallbackProperty(
+          position: new CallbackPositionProperty(
             () => positionMapRef.current.get(icao) ?? position,
             false, // isConstant=false → Cesium re-reads every frame
-          ) as any,
+          ),
           description: new ConstantProperty(buildFlightDescription(f)),
           // A tiny transparent point is required so Cesium's PointVisualiser can
           // compute a bounding sphere for this entity. Without graphics,
@@ -362,7 +362,7 @@ export default function FlightLayer({ flights, visible, showPaths, altitudeFilte
 
       // Billboard + Label: create or update in-place
       const existing = primitiveMapRef.current.get(f.icao24);
-      if (existing) {
+      if (existing && existing.billboard && existing.label) {
         existing.billboard.position = position;
         existing.billboard.color = color;
         existing.billboard.scale = scale;
@@ -407,7 +407,7 @@ export default function FlightLayer({ flights, visible, showPaths, altitudeFilte
         const occluder = new EllipsoidalOccluder(Ellipsoid.WGS84, viewer.camera.positionWC);
         const vis = occluder.isPointVisible(position);
         const prims = primitiveMapRef.current.get(f.icao24);
-        if (prims) {
+        if (prims && prims.billboard && prims.label) {
           prims.billboard.show = vis;
           prims.label.show = vis && !isTracking;
         }
@@ -470,8 +470,8 @@ export default function FlightLayer({ flights, visible, showPaths, altitudeFilte
     // Remove stale primitives
     for (const [icao, prims] of primitiveMapRef.current) {
       if (!activeIcaos.has(icao)) {
-        try { cols.billboards.remove(prims.billboard); } catch { /* ok */ }
-        try { cols.labels.remove(prims.label); } catch { /* ok */ }
+        if (prims.billboard) try { cols.billboards.remove(prims.billboard); } catch { /* ok */ }
+        if (prims.label) try { cols.labels.remove(prims.label); } catch { /* ok */ }
         primitiveMapRef.current.delete(icao);
       }
     }
@@ -538,13 +538,13 @@ export default function FlightLayer({ flights, visible, showPaths, altitudeFilte
 
       for (const [icao, prims] of primitiveMapRef.current) {
         const pos = positionMapRef.current.get(icao);
-        if (pos) {
+        if (pos && prims.billboard && prims.label) {
           const vis = occluder.isPointVisible(pos);
           prims.billboard.show = vis;
           prims.label.show = vis;
         }
         // Scale up the tracked billboard, restore normal scale for the rest
-        if (icao === trackedId) {
+        if (icao === trackedId && prims.billboard) {
           prims.billboard.scale = TRACKED_SCALE;
           // Render on top of globe so the icon is never clipped
           prims.billboard.disableDepthTestDistance = Number.POSITIVE_INFINITY;
@@ -555,7 +555,7 @@ export default function FlightLayer({ flights, visible, showPaths, altitudeFilte
           if (st && st.heading != null) {
             prims.billboard.rotation = viewer.camera.heading - CesiumMath.toRadians(st.heading);
           }
-        } else {
+        } else if (prims.billboard) {
           // Non-tracked: globe-fixed heading via UNIT_Z axis
           prims.billboard.disableDepthTestDistance = 0;
           prims.billboard.alignedAxis = Cartesian3.UNIT_Z;
@@ -586,7 +586,7 @@ export default function FlightLayer({ flights, visible, showPaths, altitudeFilte
           positionMapRef.current.set(icao, pos);
 
           const prims = primitiveMapRef.current.get(icao);
-          if (prims) {
+          if (prims && prims.billboard && prims.label) {
             try {
               prims.billboard.position = pos;
               prims.label.position = pos;
@@ -621,10 +621,12 @@ export default function FlightLayer({ flights, visible, showPaths, altitudeFilte
           const pos = Cartesian3.fromDegrees(lon, lat, state.alt);
           // Update position map so CallbackProperty stays current for all entities
           positionMapRef.current.set(icao, pos);
-          try {
-            prims.billboard.position = pos;
-            prims.label.position = pos;
-          } catch { /* primitive may have been removed */ }
+          if (prims.billboard && prims.label) {
+            try {
+              prims.billboard.position = pos;
+              prims.label.position = pos;
+            } catch { /* primitive may have been removed */ }
+          }
         }
       }
     };

@@ -16,7 +16,7 @@ export interface SatellitePosition {
   longitude: number;
   altitude: number; // km
   orbitPath: { latitude: number; longitude: number; altitude: number }[];
-  satrec: any; // satellite.js TLE record for real-time frame-by-frame propagation
+  satrec: ReturnType<typeof twoline2satrec>; // satellite.js TLE record for real-time frame-by-frame propagation
 }
 
 // Fetch via our backend proxy to avoid CelesTrak 403 on direct browser requests

@@ -2,6 +2,7 @@ import { useMemo, useRef, memo } from 'react';
 import { Entity, PointGraphics, LabelGraphics } from 'resium';
 import {
   CallbackProperty,
+  Cartesian2,
   Cartesian3,
   Color,
   JulianDate,

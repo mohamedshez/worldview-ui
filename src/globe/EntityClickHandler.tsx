@@ -6,6 +6,7 @@ import {
   ScreenSpaceEventType,
   defined,
   Entity as CesiumEntity,
+  JulianDate,
 } from 'cesium';
 import { useCesium } from 'resium';
 
@@ -36,9 +37,21 @@ function isCameraFeed(obj: unknown): obj is { id: string; name: string; latitude
   return typeof o.latitude === 'number' && typeof o.longitude === 'number' && typeof o.source === 'string' && typeof o.name === 'string';
 }
 
+interface CameraFeed {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  source: string;
+  country: string;
+  countryName: string;
+  region: string;
+  available: boolean;
+}
+
 interface EntityClickHandlerProps {
   onTrackEntity?: (info: TrackedEntityInfo | null) => void;
-  onCctvClick?: (cameraData: any) => void;
+  onCctvClick?: (cameraData: CameraFeed) => void;
 }
 
 /**
@@ -50,29 +63,38 @@ export default function EntityClickHandler({ onTrackEntity, onCctvClick }: Entit
   const { viewer } = useCesium();
   const isTrackingRef = useRef(false);
   const onTrackEntityRef = useRef(onTrackEntity);
-  onTrackEntityRef.current = onTrackEntity;
   const onCctvClickRef = useRef(onCctvClick);
-  onCctvClickRef.current = onCctvClick;
+  const viewerRef = useRef(viewer);
+
+  // Update refs when props change (in effect, not during render)
+  useEffect(() => {
+    onTrackEntityRef.current = onTrackEntity;
+    onCctvClickRef.current = onCctvClick;
+    viewerRef.current = viewer;
+  }, [onTrackEntity, onCctvClick, viewer]);
 
   /** Unlock tracking without moving the camera */
   const unlock = useCallback(() => {
-    if (!viewer || viewer.isDestroyed()) return;
+    const v = viewerRef.current;
+    if (!v || v.isDestroyed()) return;
     isTrackingRef.current = false;
-    viewer.trackedEntity = undefined;
-    viewer.selectedEntity = undefined;
+    v.trackedEntity = undefined;
+    v.selectedEntity = undefined;
     onTrackEntityRef.current?.(null);
-  }, [viewer]);
+  }, []);
 
   useEffect(() => {
-    if (!viewer || viewer.isDestroyed()) return;
+    const v = viewerRef.current;
+    if (!v || v.isDestroyed()) return;
 
-    const handler = new ScreenSpaceEventHandler(viewer.scene.canvas);
+    const handler = new ScreenSpaceEventHandler(v.scene.canvas);
 
     handler.setInputAction((movement: { position: Cartesian2 }) => {
+      const viewer = viewerRef.current;
       if (!viewer || viewer.isDestroyed()) return;
 
       // Use drillPick with a generous limit to find entities behind 3D tiles
-      const pickedList = viewer.scene.drillPick(movement.position, 10);
+      const pickedList = viewer.scene.drillPick(movement.position, 10) as Array<{ id?: unknown }>;
 
       // Find the first real data entity in the pick list.
       // Primitives from PointPrimitiveCollection/LabelCollection set `id` to a
@@ -93,9 +115,10 @@ export default function EntityClickHandler({ onTrackEntity, onCctvClick }: Entit
       }
 
       // --- Fallback: try regular pick if drillPick found nothing ---
-      let singlePick: any = null;
+      let singlePick: { id?: unknown } | null = null;
       if (!entity) {
-        singlePick = viewer.scene.pick(movement.position);
+        const pick = viewer.scene.pick(movement.position);
+        singlePick = (pick as { id?: unknown } | undefined) ?? null;
         if (defined(singlePick?.id) && singlePick.id instanceof CesiumEntity) {
           const candidate = singlePick.id as CesiumEntity;
           if (!isHelperEntity(candidate.name) && candidate.position) {
@@ -142,7 +165,10 @@ export default function EntityClickHandler({ onTrackEntity, onCctvClick }: Entit
             ? new Cartesian3(0, -1_200, 2_100)     // ~2.4 km offset for ships (close overhead)
             : new Cartesian3(0, -200_000, 200_000);  // ~280 km for earthquakes/other
 
-      entity.viewFrom = offset as any;
+      // Cesium's Entity.viewFrom expects a Cartesian3
+      if ('viewFrom' in entity) {
+        entity.viewFrom = offset as any;
+      }
 
       // Use Cesium's built-in entity tracking — camera flies to entity and follows it
       viewer.trackedEntity = entity;
@@ -162,7 +188,7 @@ export default function EntityClickHandler({ onTrackEntity, onCctvClick }: Entit
       if (!handler.isDestroyed()) handler.destroy();
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [viewer, unlock]);
+  }, [unlock]);
 
   return null;
 }
@@ -172,7 +198,7 @@ function classifyEntity(entity: CesiumEntity): TrackedEntityInfo['entityType'] {
   const name = (entity.name || '').toLowerCase();
   let desc = '';
   try {
-    const val = entity.description?.getValue(new Date() as any);
+    const val = entity.description?.getValue(JulianDate.now());
     if (typeof val === 'string') desc = val.toLowerCase();
   } catch { /* ignore */ }
 

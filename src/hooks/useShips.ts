@@ -140,7 +140,7 @@ export function useShips(enabled: boolean, movingOnly = true) {
         }
 
         console.info(`[SHIP] ${valid.length} vessels from AIS`);
-      } catch (err) {
+      } catch (err: unknown) {
         consecutiveErrorsRef.current++;
         setIsLoading(false);
         console.error('[SHIP] Fetch error:', err);

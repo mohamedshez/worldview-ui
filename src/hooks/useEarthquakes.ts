@@ -24,9 +24,9 @@ export function useEarthquakes(enabled: boolean) {
     try {
       const res = await fetch(USGS_URL);
       if (!res.ok) throw new Error(`USGS HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await res.json() as { features: Array<{ id: string; properties: { mag: number; place: string; time: number }; geometry: { coordinates: number[] } }> };
 
-      const quakes: Earthquake[] = data.features.map((f: any) => ({
+      const quakes: Earthquake[] = data.features.map((f) => ({
         id: f.id,
         mag: f.properties.mag,
         place: f.properties.place,

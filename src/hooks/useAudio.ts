@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import {useState, useEffect, useCallback, useMemo} from 'react';
 import { tacticalAudio, type SoundEffect } from '../lib/audio';
 
 /**
@@ -7,12 +7,7 @@ import { tacticalAudio, type SoundEffect } from '../lib/audio';
  * Returns stable references so it's safe to pass into memoised children.
  */
 export function useAudio() {
-  const [muted, setMuted] = useState(tacticalAudio.muted);
-
-  // Keep React state in sync with the singleton on mount
-  useEffect(() => {
-    setMuted(tacticalAudio.muted);
-  }, []);
+  const [muted, setMuted] = useState(() => tacticalAudio.muted);
 
   const toggleMute = useCallback(() => {
     const nowMuted = tacticalAudio.toggleMute();

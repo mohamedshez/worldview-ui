@@ -12,7 +12,6 @@ import { useEarthquakes } from '@/src/hooks/useEarthquakes';
 import { useShips } from '@/src/hooks/useShips';
 import { useCameras } from '@/src/hooks/useCameras';
 import { useTraffic } from '@/src/hooks/useTraffic';
-import { useIsMobile } from '@/src/hooks/useIsMobile';
 import FlightLayer from '@/src/layers/FlightLayer';
 import SatelliteLayer from '@/src/layers/SatelliteLayer';
 import EarthquakeLayer from '@/src/layers/EarthquakeLayer';
@@ -30,12 +29,12 @@ const GlobeViewer = dynamic(
 
 export default function Home() {
   // UI state
-  const [shaderMode, setShaderMode] = useState<ShaderMode>('none');
-  const [mapTiles, setMapTiles] = useState<'google' | 'osm'>('osm');
-  const isMobile = useIsMobile();
+  const [shaderMode] = useState<ShaderMode>('none');
+  const [mapTiles] = useState<'google' | 'osm'>('osm');
+  // isMobile not used yet - leaving hook for future feature flags
 
   // Layer visibility toggles
-  const [layers, setLayers] = useState({
+  const [layers] = useState({
     flights: true,
     satellites: true,
     earthquakes: true,
@@ -45,8 +44,8 @@ export default function Home() {
   });
 
   // Flight layer filters
-  const [showPaths, setShowPaths] = useState(false);
-  const [altitudeFilter, setAltitudeFilter] = useState<Record<AltitudeBand, boolean>>({
+  const [showPaths] = useState(false);
+  const [altitudeFilter] = useState<Record<AltitudeBand, boolean>>({
     low: true,
     mid: true,
     high: true,
@@ -55,8 +54,8 @@ export default function Home() {
   });
 
   // Satellite layer filters
-  const [showSatPaths, setShowSatPaths] = useState(true);
-  const [satCategoryFilter, setSatCategoryFilter] = useState<Record<SatelliteCategory, boolean>>({
+  const [showSatPaths] = useState(true);
+  const [satCategoryFilter] = useState<Record<SatelliteCategory, boolean>>({
     iss: true,
     other: true,
   });
@@ -87,17 +86,6 @@ export default function Home() {
   );
 
   // Handlers
-  const handleLayerToggle = useCallback((layer: keyof typeof layers) => {
-    setLayers(prev => ({ ...prev, [layer]: !prev[layer] }));
-  }, []);
-
-  const handleAltitudeToggle = useCallback((band: AltitudeBand) => {
-    setAltitudeFilter(prev => ({ ...prev, [band]: !prev[band] }));
-  }, []);
-
-  const handleSatCategoryToggle = useCallback((category: SatelliteCategory) => {
-    setSatCategoryFilter(prev => ({ ...prev, [category]: !prev[category] }));
-  }, []);
 
   const handleCameraChange = useCallback(
     (lat: number, lon: number, alt: number, heading: number, pitch: number) => {

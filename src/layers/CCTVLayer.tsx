@@ -3,6 +3,7 @@ import { useCesium } from 'resium';
 import {
   BillboardCollection,
   LabelCollection,
+  Cartesian2,
   Cartesian3,
   Color,
   VerticalOrigin,
@@ -146,7 +147,7 @@ export default function CCTVLayer({ cameras, visible, selectedCameraId }: CCTVLa
         style: 2, // FILL_AND_OUTLINE
         verticalOrigin: VerticalOrigin.TOP,
         horizontalOrigin: HorizontalOrigin.CENTER,
-        pixelOffset: new Cartesian3(0, 12, 0) as any,
+        pixelOffset: new Cartesian2(0, 12),
         scaleByDistance: new NearFarScalar(1_000, 1.0, 100_000, 0.0),
         distanceDisplayCondition: new DistanceDisplayCondition(0, 50_000),
       });

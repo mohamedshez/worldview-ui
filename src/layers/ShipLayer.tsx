@@ -31,7 +31,7 @@ import {
   Cartesian2 as CesiumCartesian2,
   LabelStyle,
   Entity as CesiumEntity,
-  CallbackProperty,
+  CallbackPositionProperty,
   ConstantProperty,
   Math as CesiumMath,
   Material,
@@ -39,6 +39,7 @@ import {
 } from 'cesium';
 import * as Cesium from 'cesium';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const EllipsoidalOccluder = (Cesium as any).EllipsoidalOccluder as new (
   ellipsoid: typeof Ellipsoid.WGS84,
   cameraPosition: Cartesian3,
@@ -176,8 +177,7 @@ export default function ShipLayer({ ships, visible, isTracking }: ShipLayerProps
     trails: PolylineCollection;
   } | null>(null);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const primitiveMapRef = useRef<Map<string, { billboard: any; label: any }>>(new Map());
+  const primitiveMapRef = useRef<Map<string, { billboard: ReturnType<BillboardCollection['add']> | null; label: ReturnType<LabelCollection['add']> | null }>>(new Map());
 
   /* ── Effect 1: Create / destroy primitive collections ── */
   useEffect(() => {
@@ -263,10 +263,10 @@ export default function ShipLayer({ ships, visible, isTracking }: ShipLayerProps
         backingEntity = new CesiumEntity({
           id: `ship-${s.mmsi}`,
           name: nameLabel,
-          position: new CallbackProperty(
+          position: new CallbackPositionProperty(
             () => positionMapRef.current.get(mmsi) ?? position,
             false,
-          ) as any,
+          ),
           description: new ConstantProperty(buildShipDescription(s, category)),
           point: {
             pixelSize: 1,
@@ -286,7 +286,7 @@ export default function ShipLayer({ ships, visible, isTracking }: ShipLayerProps
 
       // Billboard + Label: create or update in-place
       const existing = primitiveMapRef.current.get(s.mmsi);
-      if (existing) {
+      if (existing && existing.billboard && existing.label) {
         existing.billboard.position = position;
         existing.billboard.color = color;
         existing.billboard.rotation = rotation;
@@ -330,7 +330,7 @@ export default function ShipLayer({ ships, visible, isTracking }: ShipLayerProps
         const occluder = new EllipsoidalOccluder(Ellipsoid.WGS84, viewer.camera.positionWC);
         const vis = occluder.isPointVisible(position);
         const prims = primitiveMapRef.current.get(s.mmsi);
-        if (prims) {
+        if (prims && prims.billboard && prims.label) {
           prims.billboard.show = vis;
           prims.label.show = vis && !isTracking;
         }
@@ -359,8 +359,8 @@ export default function ShipLayer({ ships, visible, isTracking }: ShipLayerProps
     // Remove stale primitives
     for (const [mmsi, prims] of primitiveMapRef.current) {
       if (!activeMMSIs.has(mmsi)) {
-        try { cols.billboards.remove(prims.billboard); } catch { /* ok */ }
-        try { cols.labels.remove(prims.label); } catch { /* ok */ }
+        if (prims.billboard) try { cols.billboards.remove(prims.billboard); } catch { /* ok */ }
+        if (prims.label) try { cols.labels.remove(prims.label); } catch { /* ok */ }
         primitiveMapRef.current.delete(mmsi);
       }
     }
@@ -416,12 +416,12 @@ export default function ShipLayer({ ships, visible, isTracking }: ShipLayerProps
 
       for (const [mmsi, prims] of primitiveMapRef.current) {
         const pos = positionMapRef.current.get(mmsi);
-        if (pos) {
+        if (pos && prims.billboard && prims.label) {
           const vis = occluder.isPointVisible(pos);
           prims.billboard.show = vis;
           prims.label.show = vis;
         }
-        if (mmsi === trackedId) {
+        if (mmsi === trackedId && prims.billboard) {
           prims.billboard.scale = TRACKED_SCALE;
           // Render on top of globe so the icon is never clipped
           prims.billboard.disableDepthTestDistance = Number.POSITIVE_INFINITY;
@@ -431,7 +431,7 @@ export default function ShipLayer({ ships, visible, isTracking }: ShipLayerProps
           if (hdg != null) {
             prims.billboard.rotation = viewer.camera.heading - CesiumMath.toRadians(hdg);
           }
-        } else {
+        } else if (prims.billboard) {
           prims.billboard.disableDepthTestDistance = 0;
           prims.billboard.alignedAxis = Cartesian3.UNIT_Z;
           prims.billboard.scale = 0.4;
@@ -457,7 +457,7 @@ export default function ShipLayer({ ships, visible, isTracking }: ShipLayerProps
           const pos = Cartesian3.fromDegrees(lon, lat, 0);
           positionMapRef.current.set(mmsi, pos);
           const prims = primitiveMapRef.current.get(mmsi);
-          if (prims) {
+          if (prims && prims.billboard && prims.label) {
             try {
               prims.billboard.position = pos;
               prims.label.position = pos;
@@ -491,10 +491,12 @@ export default function ShipLayer({ ships, visible, isTracking }: ShipLayerProps
           }
           const pos = Cartesian3.fromDegrees(lon, lat, 0);
           positionMapRef.current.set(mmsi, pos);
-          try {
-            prims.billboard.position = pos;
-            prims.label.position = pos;
-          } catch { /* ok */ }
+          if (prims.billboard && prims.label) {
+            try {
+              prims.billboard.position = pos;
+              prims.label.position = pos;
+            } catch { /* ok */ }
+          }
         }
       }
     };

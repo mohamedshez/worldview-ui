@@ -48,9 +48,13 @@ export default function TrafficLayer({
   // Keep a stable ref to vehicles/roads so the animation loop doesn't
   // need them in its dependency array (avoids infinite re-render).
   const vehiclesRef = useRef<TrafficVehicle[]>(vehicles);
-  vehiclesRef.current = vehicles;
   const roadsRef = useRef<RoadSegment[]>(roads);
-  roadsRef.current = roads;
+
+  // Update refs in effect
+  useEffect(() => {
+    vehiclesRef.current = vehicles;
+    roadsRef.current = roads;
+  }, [vehicles, roads]);
 
   /* ── Effect 1: Create / destroy primitive collections ── */
   useEffect(() => {

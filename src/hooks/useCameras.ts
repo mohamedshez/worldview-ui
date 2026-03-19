@@ -45,14 +45,15 @@ export function useCameras(enabled: boolean, countryFilter: string = 'ALL') {
         {
           id: `cctv-status-${Date.now()}`,
           time,
-          type: 'cctv' as any,
+          type: 'cctv',
           message: `${data.meta.onlineCameras} cameras online across ${data.meta.countries.length} regions`,
         },
       ];
       setFeedItems(newFeed);
-    } catch (err: any) {
-      console.error('[CCTV] Fetch error:', err.message);
-      setError(err.message);
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      console.error('[CCTV] Fetch error:', errMsg);
+      setError(errMsg);
       setRetryCount((c) => c + 1);
     } finally {
       setIsLoading(false);

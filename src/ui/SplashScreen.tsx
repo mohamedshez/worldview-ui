@@ -98,7 +98,9 @@ export default function SplashScreen({ onComplete, audio }: SplashScreenProps) {
   // All lines done — ready to enter
   useEffect(() => {
     if (visibleLines >= BOOT_LINES.length && !ready) {
-      setReady(true);
+      // Use a setTimeout to defer setState to next tick
+      const timer = setTimeout(() => setReady(true), 0);
+      return () => clearTimeout(timer);
     }
   }, [visibleLines, ready]);
 

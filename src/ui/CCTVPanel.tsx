@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import type { CameraFeed, CameraCountry } from '../types/camera';
 import MobileModal from './MobileModal';
 
@@ -118,11 +118,12 @@ export default function CCTVPanel({
   const PAGE_SIZE = 30;
 
   // Reset page when filter changes
-  const displayCameras = useMemo(() => {
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => {
     setPage(0);
-    return cameras;
   }, [cameras]);
 
+  const displayCameras = cameras;
   const pagedCameras = displayCameras.slice(0, (page + 1) * PAGE_SIZE);
   const hasMore = pagedCameras.length < displayCameras.length;
 

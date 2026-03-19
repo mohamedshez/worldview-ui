@@ -3,6 +3,7 @@ import { Cartesian3, Color, NearFarScalar, VerticalOrigin, HorizontalOrigin, Cal
 import * as Cesium from 'cesium';
 
 // EllipsoidalOccluder exists at runtime but is missing from Cesium's TS declarations
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const EllipsoidalOccluder = (Cesium as any).EllipsoidalOccluder as new (
   ellipsoid: typeof Ellipsoid.WGS84,
   cameraPosition: Cartesian3,
