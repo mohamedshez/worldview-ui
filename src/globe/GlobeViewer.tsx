@@ -71,24 +71,6 @@ const CONTEXT_OPTIONS = {
 };
 const SCENE_BG_COLOR = new Color(0.04, 0.04, 0.04, 1.0);
 
-function formatUnknownError(error: unknown) {
-  if (error instanceof Error) {
-    return {
-      name: error.name,
-      message: error.message,
-      stack: error.stack,
-    };
-  }
-  if (typeof error === 'object' && error !== null) {
-    try {
-      return JSON.parse(JSON.stringify(error));
-    } catch {
-      return { raw: String(error) };
-    }
-  }
-  return { raw: String(error) };
-}
-
 /** Apply OpenStreetMap imagery to the viewer as a fallback */
 function applyOSM(viewer: CesiumViewer) {
   if (viewer.isDestroyed()) return;
@@ -163,108 +145,74 @@ function ShaderManager({ shaderMode }: { shaderMode: ShaderMode }) {
 
 export default function GlobeViewer({ shaderMode, mapTiles, onCameraChange, onViewerReady, onTrackEntity, onCctvClick, children }: GlobeViewerProps) {
   const viewerRef = useRef<CesiumViewer | null>(null);
-  const google3dTilesetRef = useRef<Awaited<ReturnType<typeof createGooglePhotorealistic3DTileset>> | null>(null);
   const google3dReadyRef = useRef(false);
-  const cameraChangedListenerRef = useRef<(() => void) | null>(null);
-  const renderErrorListenerRef = useRef<((scene: unknown, error: unknown) => void) | null>(null);
+  const google3dTilesetRef = useRef<Awaited<ReturnType<typeof createGooglePhotorealistic3DTileset>> | null>(null);
 
   // Apply Google 3D Tiles on viewer ready
   const handleViewerReady = useCallback(async (viewer: CesiumViewer) => {
-    try {
-      viewerRef.current = viewer;
+    viewerRef.current = viewer;
 
-      // Remove stale listeners if a new Cesium viewer instance gets mounted.
-      if (cameraChangedListenerRef.current) {
-        try { viewer.camera.changed.removeEventListener(cameraChangedListenerRef.current); } catch { /* best effort */ }
-        cameraChangedListenerRef.current = null;
-      }
-      if (renderErrorListenerRef.current) {
-        try { viewer.scene.renderError.removeEventListener(renderErrorListenerRef.current); } catch { /* best effort */ }
-        renderErrorListenerRef.current = null;
-      }
+    // Configure globe defaults
+    const globe = viewer.scene.globe;
+    if (globe) {
+      globe.baseColor = Color.BLACK;
+      globe.depthTestAgainstTerrain = true;
+      globe.showGroundAtmosphere = true;
+      globe.translucency.enabled = false;
+      globe.translucency.frontFaceAlpha = 1.0;
+      globe.translucency.backFaceAlpha = 1.0;
+    }
 
-      // Configure globe defaults
-      const globe = viewer.scene.globe;
-      if (globe) {
-        globe.baseColor = Color.BLACK;
-        globe.depthTestAgainstTerrain = true;
-        globe.showGroundAtmosphere = true;
-        globe.translucency.enabled = false;
-        globe.translucency.frontFaceAlpha = 1.0;
-        globe.translucency.backFaceAlpha = 1.0;
-      }
-
-      // Capture Cesium render-loop faults with useful diagnostics.
-      viewer.scene.rethrowRenderErrors = false;
-      const onRenderError = (_scene: unknown, error: unknown) => {
-        console.error('[Cesium] renderError details:', formatUnknownError(error));
+    // Only attempt Google tiles if mapTiles === 'google'
+    if (mapTiles === 'google' && GOOGLE_API_KEY) {
+      try {
+        // Clear imagery & hide the globe so its black surface doesn't bleed
+        // through gaps in the Google 3D tileset
+        viewer.imageryLayers.removeAll();
+        if (globe) globe.show = false;
+        const tileset = await createGooglePhotorealistic3DTileset();
         if (!viewer.isDestroyed()) {
-          viewer.useDefaultRenderLoop = true;
+          viewer.scene.primitives.add(tileset);
+          google3dTilesetRef.current = tileset;
+          google3dReadyRef.current = true;
         }
-      };
-      viewer.scene.renderError.addEventListener(onRenderError);
-      renderErrorListenerRef.current = onRenderError;
-
-      // Only attempt Google tiles if mapTiles === 'google'
-      if (mapTiles === 'google' && GOOGLE_API_KEY) {
-        try {
-          // Clear imagery & hide the globe so its black surface doesn't bleed
-          // through gaps in the Google 3D tileset
-          viewer.imageryLayers.removeAll();
-          if (globe) globe.show = false;
-          const tileset = await createGooglePhotorealistic3DTileset();
-          if (!viewer.isDestroyed()) {
-            viewer.scene.primitives.add(tileset);
-            google3dTilesetRef.current = tileset;
-            google3dReadyRef.current = true;
-          }
-        } catch (err) {
-          console.warn('Google 3D Tiles failed to load — falling back to OSM.', formatUnknownError(err));
-          if (globe) globe.show = true;
-          applyOSM(viewer);
-        }
-      } else {
+      } catch (err) {
+        console.warn('Google 3D Tiles failed to load — falling back to OSM.', err);
         if (globe) globe.show = true;
         applyOSM(viewer);
       }
-
-      // Fly to default position
-      viewer.camera.flyTo({
-        destination: DEFAULT_POSITION,
-        orientation: {
-          heading: DEFAULT_HEADING,
-          pitch: DEFAULT_PITCH,
-          roll: 0,
-        },
-        duration: 3,
-      });
-
-      // Camera move listener — report position to parent
-      const onCameraChanged = () => {
-        if (!onCameraChange || viewer.isDestroyed()) return;
-        const carto = viewer.camera.positionCartographic;
-        onCameraChange(
-          CesiumMath.toDegrees(carto.latitude),
-          CesiumMath.toDegrees(carto.longitude),
-          carto.height,
-          CesiumMath.toDegrees(viewer.camera.heading),
-          CesiumMath.toDegrees(viewer.camera.pitch),
-        );
-      };
-      viewer.camera.changed.addEventListener(onCameraChanged);
-      cameraChangedListenerRef.current = onCameraChanged;
-
-      // Lower the threshold so it fires more frequently
-      viewer.camera.percentageChanged = 0.01;
-
-      try {
-        onViewerReady?.(viewer);
-      } catch (err) {
-        console.error('[GlobeViewer] onViewerReady callback failed:', formatUnknownError(err));
-      }
-    } catch (err) {
-      console.error('[GlobeViewer] handleViewerReady failed:', formatUnknownError(err));
+    } else {
+      if (globe) globe.show = true;
+      applyOSM(viewer);
     }
+
+    // Fly to default position
+    viewer.camera.flyTo({
+      destination: DEFAULT_POSITION,
+      orientation: {
+        heading: DEFAULT_HEADING,
+        pitch: DEFAULT_PITCH,
+        roll: 0,
+      },
+      duration: 3,
+    });
+
+    // Camera move listener — report position to parent
+    viewer.camera.changed.addEventListener(() => {
+      if (!onCameraChange || viewer.isDestroyed()) return;
+      const carto = viewer.camera.positionCartographic;
+      onCameraChange(
+        CesiumMath.toDegrees(carto.latitude),
+        CesiumMath.toDegrees(carto.longitude),
+        carto.height,
+        CesiumMath.toDegrees(viewer.camera.heading),
+        CesiumMath.toDegrees(viewer.camera.pitch),
+      );
+    });
+    // Lower the threshold so it fires more frequently
+    viewer.camera.percentageChanged = 0.01;
+
+    onViewerReady?.(viewer);
   }, [onCameraChange, onViewerReady, mapTiles]);
 
   // React to mapTiles changes after initial mount
@@ -306,35 +254,12 @@ export default function GlobeViewer({ shaderMode, mapTiles, onCameraChange, onVi
     }
   }, [mapTiles]);
 
-  // Cleanup Cesium listeners and tileset references on unmount.
-  useEffect(() => {
-    return () => {
-      const viewer = viewerRef.current;
-      if (!viewer || viewer.isDestroyed()) return;
-
-      if (cameraChangedListenerRef.current) {
-        try { viewer.camera.changed.removeEventListener(cameraChangedListenerRef.current); } catch { /* best effort */ }
-        cameraChangedListenerRef.current = null;
-      }
-      if (renderErrorListenerRef.current) {
-        try { viewer.scene.renderError.removeEventListener(renderErrorListenerRef.current); } catch { /* best effort */ }
-        renderErrorListenerRef.current = null;
-      }
-      if (google3dTilesetRef.current) {
-        try { viewer.scene.primitives.remove(google3dTilesetRef.current); } catch { /* best effort */ }
-        google3dTilesetRef.current = null;
-      }
-    };
-  }, []);
-
   return (
     <Viewer
       full
       ref={(e) => {
         if (e?.cesiumElement && e.cesiumElement !== viewerRef.current) {
-          void handleViewerReady(e.cesiumElement).catch((err: unknown) => {
-            console.error('[GlobeViewer] viewer init rejected:', formatUnknownError(err));
-          });
+          handleViewerReady(e.cesiumElement);
         }
       }}
       animation={false}
@@ -350,7 +275,6 @@ export default function GlobeViewer({ shaderMode, mapTiles, onCameraChange, onVi
       selectionIndicator={false}
       timeline={false}
       orderIndependentTranslucency={false}
-      showRenderLoopErrors={false}
       contextOptions={CONTEXT_OPTIONS}
     >
       <Scene backgroundColor={SCENE_BG_COLOR} />
