@@ -32,6 +32,17 @@ if (CESIUM_ION_TOKEN) {
   Ion.defaultAccessToken = CESIUM_ION_TOKEN;
 }
 
+declare global {
+  interface Window {
+    CESIUM_BASE_URL?: string;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  // Serve Cesium static assets from Next.js public/cesium
+  window.CESIUM_BASE_URL = '/cesium';
+}
+
 interface CameraFeed {
   id: string;
   name: string;

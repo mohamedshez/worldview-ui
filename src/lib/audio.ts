@@ -14,6 +14,10 @@ export type SoundEffect =
   | 'scan'
   | 'lock'
   | 'unlock'
+  | 'toggleOn'
+  | 'toggleOff'
+  | 'shaderSwitch'
+  | 'bootComplete'
   | 'bootTick'
   | 'bootLoad'
   | 'bootConnect'
@@ -96,6 +100,10 @@ const SOUND_MAP: Record<SoundEffect, { freq: number; duration: number }> = {
   scan: { freq: 900, duration: 80 },          // Scanning sweep — brief
   lock: { freq: 1000, duration: 120 },        // Target lock — snappy
   unlock: { freq: 600, duration: 100 },       // Unlock — softer
+  toggleOn: { freq: 950, duration: 110 },     // Toggle on — bright confirmation
+  toggleOff: { freq: 650, duration: 90 },     // Toggle off — softer decline
+  shaderSwitch: { freq: 880, duration: 130 }, // Shader mode switch — smooth transition
+  bootComplete: { freq: 540, duration: 200 }, // Boot complete — success tone
   bootTick: { freq: 700, duration: 70 },
   bootLoad: { freq: 850, duration: 90 },
   bootConnect: { freq: 980, duration: 110 },

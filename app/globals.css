@@ -1,21 +1,60 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0a0a0f;
+  --foreground: #ededed;
+  --color-wv-black: #0a0a0f;
+  --color-wv-cyan: #00d4ff;
+  --color-wv-green: #00ff41;
+  --color-wv-amber: #ff9f1c;
+  --color-wv-red: #ff2e3b;
+  --color-wv-muted: #4a4a5e;
+  --color-wv-text: #e0e0e0;
+  --color-wv-border: #1a1a2e;
+  --color-wv-dark: #0d0d14;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-wv-black: var(--color-wv-black);
+  --color-wv-cyan: var(--color-wv-cyan);
+  --color-wv-green: var(--color-wv-green);
+  --color-wv-amber: var(--color-wv-amber);
+  --color-wv-red: var(--color-wv-red);
+  --color-wv-muted: var(--color-wv-muted);
+  --color-wv-text: var(--color-wv-text);
+  --color-wv-border: var(--color-wv-border);
+  --color-wv-dark: var(--color-wv-dark);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Utility class for glass-effect panels */
+@layer utilities {
+  .panel-glass {
+    @apply bg-black/60 backdrop-blur-sm border border-wv-border rounded;
+  }
+
+  .scanline-overlay {
+    position: relative;
+  }
+
+  .scanline-overlay::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.15),
+      rgba(0, 0, 0, 0.15) 1px,
+      transparent 1px,
+      transparent 2px
+    );
+    pointer-events: none;
   }
 }
 
@@ -23,4 +62,5 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  @apply h-full w-full;
 }

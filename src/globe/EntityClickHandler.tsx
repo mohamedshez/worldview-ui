@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback } from 'react';
 import {
   Cartesian2,
   Cartesian3,
+  ConstantProperty,
   ScreenSpaceEventHandler,
   ScreenSpaceEventType,
   defined,
@@ -9,6 +10,7 @@ import {
   JulianDate,
 } from 'cesium';
 import { useCesium } from 'resium';
+import type { CameraFeed } from '../types/camera';
 
 /** Helper entity names to skip (not user-facing data entities) */
 function isHelperEntity(name: string | undefined): boolean {
@@ -31,22 +33,16 @@ export interface TrackedEntityInfo {
 }
 
 /** Duck-type check: is this a CCTV CameraFeed object stored as billboard id? */
-function isCameraFeed(obj: unknown): obj is { id: string; name: string; latitude: number; longitude: number; source: string; country: string; countryName: string; region: string; available: boolean } {
+function isCameraFeed(obj: unknown): obj is CameraFeed {
   if (!obj || typeof obj !== 'object') return false;
   const o = obj as Record<string, unknown>;
-  return typeof o.latitude === 'number' && typeof o.longitude === 'number' && typeof o.source === 'string' && typeof o.name === 'string';
-}
-
-interface CameraFeed {
-  id: string;
-  name: string;
-  latitude: number;
-  longitude: number;
-  source: string;
-  country: string;
-  countryName: string;
-  region: string;
-  available: boolean;
+  return (
+    typeof o.id === 'string' &&
+    typeof o.name === 'string' &&
+    typeof o.latitude === 'number' &&
+    typeof o.longitude === 'number' &&
+    typeof o.source === 'string'
+  );
 }
 
 interface EntityClickHandlerProps {
@@ -165,10 +161,7 @@ export default function EntityClickHandler({ onTrackEntity, onCctvClick }: Entit
             ? new Cartesian3(0, -1_200, 2_100)     // ~2.4 km offset for ships (close overhead)
             : new Cartesian3(0, -200_000, 200_000);  // ~280 km for earthquakes/other
 
-      // Cesium's Entity.viewFrom expects a Cartesian3
-      if ('viewFrom' in entity) {
-        entity.viewFrom = offset as any;
-      }
+      entity.viewFrom = new ConstantProperty(offset);
 
       // Use Cesium's built-in entity tracking — camera flies to entity and follows it
       viewer.trackedEntity = entity;
@@ -178,7 +171,8 @@ export default function EntityClickHandler({ onTrackEntity, onCctvClick }: Entit
 
     // --- ESC key → unlock tracking, keep current view ---
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && (isTrackingRef.current || viewer?.trackedEntity)) {
+      const tracked = viewerRef.current?.trackedEntity;
+      if (e.key === 'Escape' && (isTrackingRef.current || tracked)) {
         unlock();
       }
     };

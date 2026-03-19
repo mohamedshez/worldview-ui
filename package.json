@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "copy-cesium-assets": "node scripts/copy-cesium-assets.mjs",
+    "postinstall": "node scripts/copy-cesium-assets.mjs",
     "dev": "next dev --webpack",
     "proxy": "node server/index.js",
     "build": "next build",
