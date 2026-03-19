@@ -223,8 +223,6 @@ export default function Home() {
       },
       duration: 2.5,
     });
-    // Only update tracked state after camera flies
-    setTrackedEntity(null);
   }, [geoLocation, geoStatus]);
 
   // Smart layer swap: live (adsb.fi 5s) replaces global (FR24 30s) for matching aircraft.
@@ -272,7 +270,18 @@ export default function Home() {
   // Handlers
   const handleCameraChange = useCallback(
     (lat: number, lon: number, alt: number, heading: number, pitch: number) => {
-      setCamera({ latitude: lat, longitude: lon, altitude: alt, heading, pitch });
+      setCamera((prev) => {
+        const unchanged =
+          Math.abs(prev.latitude - lat) < 0.00001 &&
+          Math.abs(prev.longitude - lon) < 0.00001 &&
+          Math.abs(prev.altitude - alt) < 0.5 &&
+          Math.abs(prev.heading - heading) < 0.0001 &&
+          Math.abs(prev.pitch - pitch) < 0.0001;
+
+        if (unchanged) return prev;
+
+        return { latitude: lat, longitude: lon, altitude: alt, heading, pitch };
+      });
     },
     []
   );
@@ -310,7 +319,7 @@ export default function Home() {
         `<b>Region:</b> ${cam.region || 'N/A'}`,
         `<b>Status:</b> ${cam.available ? 'ONLINE' : 'OFFLINE'}`,
         `<b>Coords:</b> ${cam.latitude.toFixed(4)}°, ${cam.longitude.toFixed(4)}°`,
-      ].join('<br/>') as any,
+      ].join('<br/>') as string,
     });
 
     // Street-level viewFrom: close-in with optional heading match
@@ -324,7 +333,7 @@ export default function Home() {
       -DIST * Math.sin(hRad), // east component (negative = behind heading)
       -DIST * Math.cos(hRad), // north component
       ALT,
-    ) as any;
+    ) as never;
 
     cctvTrackEntityRef.current = entity;
 
@@ -350,7 +359,8 @@ export default function Home() {
   }, [handleCctvLockOn]);
 
   /** Handle CCTV billboard click on the globe (from EntityClickHandler) */
-  const handleCctvClickOnGlobe = useCallback((camData: any) => {
+  const handleCctvClickOnGlobe = useCallback((camData: unknown) => {
+    // EntityClickHandler validates with isCameraFeed() before calling this
     handleCctvLockOn(camData as CameraFeed);
   }, [handleCctvLockOn]);
 
@@ -365,10 +375,7 @@ export default function Home() {
   }, [audio]);
 
   // Stable altitude filter ref to avoid unnecessary re-renders
-  const stableAltitudeFilter = useMemo(() => altitudeFilter, [
-    altitudeFilter.cruise, altitudeFilter.high, altitudeFilter.mid,
-    altitudeFilter.low, altitudeFilter.ground,
-  ]);
+  const stableAltitudeFilter = useMemo(() => altitudeFilter, [altitudeFilter]);
 
   // Boot complete callback — starts ambient drone
   const handleBootComplete = useCallback(() => {

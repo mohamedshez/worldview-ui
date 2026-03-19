@@ -158,6 +158,9 @@ export default function GlobeViewer({ shaderMode, mapTiles, onCameraChange, onVi
   const viewerRef = useRef<CesiumViewer | null>(null);
   const google3dReadyRef = useRef(false);
   const google3dTilesetRef = useRef<Awaited<ReturnType<typeof createGooglePhotorealistic3DTileset>> | null>(null);
+  const cameraChangedHandlerRef = useRef<(() => void) | null>(null);
+  const cameraReportRafRef = useRef<number | null>(null);
+  const lastCameraReportRef = useRef<{ lat: number; lon: number; alt: number; heading: number; pitch: number } | null>(null);
 
   // Apply Google 3D Tiles on viewer ready
   const handleViewerReady = useCallback(async (viewer: CesiumViewer) => {
@@ -208,23 +211,64 @@ export default function GlobeViewer({ shaderMode, mapTiles, onCameraChange, onVi
       duration: 3,
     });
 
-    // Camera move listener — report position to parent
-    viewer.camera.changed.addEventListener(() => {
+    if (cameraChangedHandlerRef.current) {
+      viewer.camera.changed.removeEventListener(cameraChangedHandlerRef.current);
+      cameraChangedHandlerRef.current = null;
+    }
+
+    const emitCameraChange = () => {
       if (!onCameraChange || viewer.isDestroyed()) return;
       const carto = viewer.camera.positionCartographic;
-      onCameraChange(
-        CesiumMath.toDegrees(carto.latitude),
-        CesiumMath.toDegrees(carto.longitude),
-        carto.height,
-        CesiumMath.toDegrees(viewer.camera.heading),
-        CesiumMath.toDegrees(viewer.camera.pitch),
-      );
-    });
+      const next = {
+        lat: CesiumMath.toDegrees(carto.latitude),
+        lon: CesiumMath.toDegrees(carto.longitude),
+        alt: carto.height,
+        heading: CesiumMath.toDegrees(viewer.camera.heading),
+        pitch: CesiumMath.toDegrees(viewer.camera.pitch),
+      };
+      const prev = lastCameraReportRef.current;
+      const unchanged =
+        !!prev &&
+        Math.abs(prev.lat - next.lat) < 0.00001 &&
+        Math.abs(prev.lon - next.lon) < 0.00001 &&
+        Math.abs(prev.alt - next.alt) < 0.5 &&
+        Math.abs(prev.heading - next.heading) < 0.0001 &&
+        Math.abs(prev.pitch - next.pitch) < 0.0001;
+      if (unchanged) return;
+      lastCameraReportRef.current = next;
+      onCameraChange(next.lat, next.lon, next.alt, next.heading, next.pitch);
+    };
+
+    // Camera move listener — coalesce rapid Cesium events into one React update per frame.
+    const cameraChangedHandler = () => {
+      if (cameraReportRafRef.current !== null) return;
+      cameraReportRafRef.current = window.requestAnimationFrame(() => {
+        cameraReportRafRef.current = null;
+        emitCameraChange();
+      });
+    };
+    cameraChangedHandlerRef.current = cameraChangedHandler;
+    viewer.camera.changed.addEventListener(cameraChangedHandler);
+    emitCameraChange();
     // Lower the threshold so it fires more frequently
     viewer.camera.percentageChanged = 0.01;
 
     onViewerReady?.(viewer);
   }, [onCameraChange, onViewerReady, mapTiles]);
+
+  useEffect(() => {
+    return () => {
+      const viewer = viewerRef.current;
+      if (viewer && !viewer.isDestroyed() && cameraChangedHandlerRef.current) {
+        viewer.camera.changed.removeEventListener(cameraChangedHandlerRef.current);
+      }
+      cameraChangedHandlerRef.current = null;
+      if (cameraReportRafRef.current !== null) {
+        window.cancelAnimationFrame(cameraReportRafRef.current);
+        cameraReportRafRef.current = null;
+      }
+    };
+  }, []);
 
   // React to mapTiles changes after initial mount
   useEffect(() => {
@@ -264,6 +308,27 @@ export default function GlobeViewer({ shaderMode, mapTiles, onCameraChange, onVi
       applyOSM(viewer);
     }
   }, [mapTiles]);
+
+  // Defensive runtime sanity check: keep Cesium canvas sizing synced to viewport changes.
+  useEffect(() => {
+    const resizeViewer = () => {
+      const viewer = viewerRef.current;
+      if (!viewer || viewer.isDestroyed()) return;
+      viewer.resize();
+    };
+
+    // Initial pass after mount/layout settles.
+    const rafId = window.requestAnimationFrame(resizeViewer);
+
+    window.addEventListener('resize', resizeViewer);
+    window.addEventListener('orientationchange', resizeViewer);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resizeViewer);
+      window.removeEventListener('orientationchange', resizeViewer);
+    };
+  }, []);
 
   return (
     <Viewer

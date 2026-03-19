@@ -15,29 +15,25 @@ export default function FilmGrain({ opacity = 0.06 }: { opacity?: number }) {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
 
-    // Higher resolution = finer grain when scaled to fullscreen
-    const GRAIN_W = 1024;
-    const GRAIN_H = 1024;
-    canvas.width = GRAIN_W;
-    canvas.height = GRAIN_H;
+    // Set canvas to match viewport dimensions and recreate imageData
+    let imageData = ctx.createImageData(1, 1);
+    let pixels = imageData.data;
 
-    const imageData = ctx.createImageData(GRAIN_W, GRAIN_H);
-    const pixels = imageData.data;
+    const updateCanvasSize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      imageData = ctx.createImageData(canvas.width, canvas.height);
+      pixels = imageData.data;
+    };
+
+    updateCanvasSize();
+
+    // Resize on window resize
+    window.addEventListener('resize', updateCanvasSize);
+
 
     let animId: number;
 
-    const draw = () => {
-      // Fill pixel buffer with random grey values
-      for (let i = 0; i < pixels.length; i += 4) {
-        const v = (Math.random() * 255) | 0;
-        pixels[i] = v;       // R
-        pixels[i + 1] = v;   // G
-        pixels[i + 2] = v;   // B
-        pixels[i + 3] = 255; // A
-      }
-      ctx.putImageData(imageData, 0, 0);
-      animId = requestAnimationFrame(draw);
-    };
 
     // Throttle to ~12 fps to keep it cinematic & save CPU
     let lastTime = 0;
@@ -62,7 +58,10 @@ export default function FilmGrain({ opacity = 0.06 }: { opacity?: number }) {
 
     animId = requestAnimationFrame(throttledDraw);
 
-    return () => cancelAnimationFrame(animId);
+    return () => {
+      cancelAnimationFrame(animId);
+      window.removeEventListener('resize', updateCanvasSize);
+    };
   }, []);
 
   return (

@@ -1,180 +1,183 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { CameraApiResponse, CameraFeed, CameraMeta } from '@/src/types/camera';
 
-const CACHE = new Map<string, { data: CameraApiResponse; timestamp: number }>();
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
-function generateMockCameras(): CameraFeed[] {
-  const cameras: CameraFeed[] = [
-    // London (TfL)
-    {
-      id: 'tfl-piccadilly-1',
-      name: 'Piccadilly Circus',
-      source: 'tfl',
-      country: 'GB',
-      countryName: 'United Kingdom',
-      region: 'London',
-      latitude: 51.5097,
-      longitude: -0.1337,
-      imageUrl: 'https://tfl.gov.uk/traffic/piccadilly.jpg',
-      available: true,
-      viewDirection: 'South',
-      lastUpdated: new Date().toISOString(),
-    },
-    {
-      id: 'tfl-oxford-street-1',
-      name: 'Oxford Street',
-      source: 'tfl',
-      country: 'GB',
-      countryName: 'United Kingdom',
-      region: 'London',
-      latitude: 51.5155,
-      longitude: -0.1417,
-      imageUrl: 'https://tfl.gov.uk/traffic/oxford-street.jpg',
-      available: true,
-      viewDirection: 'East',
-      lastUpdated: new Date().toISOString(),
-    },
-    {
-      id: 'tfl-tower-bridge-1',
-      name: 'Tower Bridge',
-      source: 'tfl',
-      country: 'GB',
-      countryName: 'United Kingdom',
-      region: 'London',
-      latitude: 51.5055,
-      longitude: -0.0754,
-      imageUrl: 'https://tfl.gov.uk/traffic/tower-bridge.jpg',
-      available: true,
-      viewDirection: 'North',
-      lastUpdated: new Date().toISOString(),
-    },
-    // Austin, TX (ATXDOT)
-    {
-      id: 'austin-mopac-1',
-      name: 'MoPac @ Anderson',
-      source: 'austin',
-      country: 'US',
-      countryName: 'United States',
-      region: 'Austin, TX',
-      latitude: 30.3272,
-      longitude: -97.7533,
-      imageUrl: 'https://atxdot.org/cameras/mopac-anderson.jpg',
-      available: true,
-      viewDirection: 'North',
-      lastUpdated: new Date().toISOString(),
-    },
-    {
-      id: 'austin-i35-1',
-      name: 'I-35 @ Downtown',
-      source: 'austin',
-      country: 'US',
-      countryName: 'United States',
-      region: 'Austin, TX',
-      latitude: 30.2672,
-      longitude: -97.7405,
-      imageUrl: 'https://atxdot.org/cameras/i35-downtown.jpg',
-      available: true,
-      viewDirection: 'South',
-      lastUpdated: new Date().toISOString(),
-    },
-    // Sydney (TfNSW)
-    {
-      id: 'tfnsw-sydney-cbd-1',
-      name: 'Sydney CBD - Martin Place',
-      source: 'tfnsw',
-      country: 'AU',
-      countryName: 'Australia',
-      region: 'NSW',
-      latitude: -33.8653,
-      longitude: 151.2102,
-      imageUrl: 'https://tfnsw.transport.nsw.gov.au/camera/martin-place.jpg',
-      available: true,
-      viewDirection: 'West',
-      lastUpdated: new Date().toISOString(),
-    },
-    {
-      id: 'tfnsw-sydney-harbor-1',
-      name: 'Sydney Harbour Bridge',
-      source: 'tfnsw',
-      country: 'AU',
-      countryName: 'Australia',
-      region: 'NSW',
-      latitude: -33.8527,
-      longitude: 151.2093,
-      imageUrl: 'https://tfnsw.transport.nsw.gov.au/camera/harbour-bridge.jpg',
-      available: true,
-      viewDirection: 'North',
-      lastUpdated: new Date().toISOString(),
-    },
-    // South Korea (Seoul)
-    {
-      id: 'seoul-gwanghwamun-1',
-      name: 'Gwanghwamun Gate',
-      source: 'tfl',
-      country: 'KR',
-      countryName: 'South Korea',
-      region: 'Seoul',
-      latitude: 37.5749,
-      longitude: 126.9769,
-      imageUrl: 'https://seoul.go.kr/traffic/gwanghwamun.jpg',
-      available: true,
-      viewDirection: 'South',
-      lastUpdated: new Date().toISOString(),
-    },
-    // Japan (Tokyo)
-    {
-      id: 'tokyo-shibuya-1',
-      name: 'Shibuya Crossing',
-      source: 'tfl',
-      country: 'JP',
-      countryName: 'Japan',
-      region: 'Tokyo',
-      latitude: 35.6595,
-      longitude: 139.7004,
-      imageUrl: 'https://tokyo.jp/traffic/shibuya.jpg',
-      available: true,
-      viewDirection: 'East',
-      lastUpdated: new Date().toISOString(),
-    },
-    // Sweden (Stockholm)
-    {
-      id: 'stockholm-central-1',
-      name: 'Stockholm Central Station',
-      source: 'tfl',
-      country: 'SE',
-      countryName: 'Sweden',
-      region: 'Stockholm',
-      latitude: 59.3293,
-      longitude: 18.0686,
-      imageUrl: 'https://stockholm.se/traffic/central.jpg',
-      available: true,
-      viewDirection: 'North',
-      lastUpdated: new Date().toISOString(),
-    },
-  ];
+const CACHE = new Map<string, { data: CameraFeed[]; timestamp: number }>();
 
-  return cameras;
+function parseTflCameras(data: unknown): CameraFeed[] {
+  if (!Array.isArray(data)) return [];
+
+  return data
+    .filter((cam) => typeof cam === 'object' && cam !== null && (cam as Record<string, unknown>).placeType === 'JamCam')
+    .map((cam) => {
+      const c = cam as Record<string, unknown>;
+      const props: Record<string, string> = {};
+      const additional = Array.isArray(c.additionalProperties) ? c.additionalProperties : [];
+      for (const entry of additional) {
+        const e = entry as Record<string, unknown>;
+        if (typeof e.key === 'string' && typeof e.value === 'string') props[e.key] = e.value;
+      }
+
+      return {
+        id: `tfl-${String(c.id ?? '')}`,
+        name: String(c.commonName ?? 'Unknown'),
+        source: 'tfl',
+        country: 'GB',
+        countryName: 'United Kingdom',
+        region: 'London',
+        latitude: Number(c.lat),
+        longitude: Number(c.lon),
+        imageUrl: props.imageUrl || '',
+        videoUrl: props.videoUrl || '',
+        available: props.available === 'true',
+        viewDirection: props.view || '',
+        lastUpdated: new Date().toISOString(),
+      } satisfies CameraFeed;
+    })
+    .filter((c) => Number.isFinite(c.latitude) && Number.isFinite(c.longitude) && !!c.imageUrl);
 }
 
+function parseAustinCameras(data: unknown): CameraFeed[] {
+  if (!Array.isArray(data)) return [];
+
+  return data
+    .filter((cam) => {
+      const c = cam as Record<string, unknown>;
+      return !!c.location && c.camera_status === 'TURNED_ON';
+    })
+    .map((cam) => {
+      const c = cam as Record<string, unknown>;
+      const location = c.location as { coordinates?: number[] } | undefined;
+      const coordinates = Array.isArray(location?.coordinates) ? location.coordinates : [];
+      return {
+        id: `austin-${String(c.camera_id ?? '')}`,
+        name: String(c.location_name ?? 'Unknown').trim(),
+        source: 'austin',
+        country: 'US',
+        countryName: 'United States',
+        region: 'Austin, TX',
+        latitude: Number(coordinates[1]),
+        longitude: Number(coordinates[0]),
+        imageUrl: String(c.screenshot_address ?? ''),
+        available: true,
+        lastUpdated: String(c.modified_date ?? new Date().toISOString()),
+      } satisfies CameraFeed;
+    })
+    .filter((c) => Number.isFinite(c.latitude) && Number.isFinite(c.longitude) && !!c.imageUrl);
+}
+
+function parseNswCameras(data: unknown): CameraFeed[] {
+  const features = (data as { features?: unknown[] })?.features;
+  if (!Array.isArray(features)) return [];
+
+  return features
+    .map((feature) => {
+      const f = feature as Record<string, unknown>;
+      const props = (f.properties as Record<string, unknown> | undefined) ?? {};
+      const geometry = (f.geometry as { coordinates?: number[] } | undefined) ?? {};
+      const coordinates = Array.isArray(geometry.coordinates) ? geometry.coordinates : [];
+
+      return {
+        id: `nsw-${String(f.id ?? '')}`,
+        name: String(props.title ?? 'Unknown'),
+        source: 'tfnsw',
+        country: 'AU',
+        countryName: 'Australia',
+        region: String(props.region ?? 'NSW'),
+        latitude: Number(coordinates[1]),
+        longitude: Number(coordinates[0]),
+        imageUrl: String(props.href ?? ''),
+        available: true,
+        viewDirection: String(props.direction ?? ''),
+        lastUpdated: new Date().toISOString(),
+      } satisfies CameraFeed;
+    })
+    .filter((c) => Number.isFinite(c.latitude) && Number.isFinite(c.longitude) && !!c.imageUrl);
+}
+
+type SourceSpec = {
+  key: string;
+  source: CameraFeed['source'];
+  country: string;
+  ttlMs: number;
+  fetch: () => Promise<CameraFeed[]>;
+};
+
 export async function GET(request: NextRequest) {
-  const cacheKey = 'cctv-cameras';
-  const cached = CACHE.get(cacheKey);
-
-  // Return cached data if fresh
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-    return NextResponse.json(cached.data);
-  }
-
   try {
     const searchParams = request.nextUrl.searchParams;
-    const countryFilter = searchParams.get('country');
+    const countryFilter = searchParams.get('country')?.toUpperCase();
+    const sourceFilter = searchParams.get('source')?.toLowerCase();
 
-    let cameras = generateMockCameras();
+    const sources: SourceSpec[] = [
+      {
+        key: 'cctv-tfl',
+        source: 'tfl',
+        country: 'GB',
+        ttlMs: 300_000,
+        fetch: async () => {
+          const r = await fetch('https://api.tfl.gov.uk/Place/Type/JamCam');
+          if (!r.ok) throw new Error(`TfL HTTP ${r.status}`);
+          return parseTflCameras(await r.json());
+        },
+      },
+      {
+        key: 'cctv-austin',
+        source: 'austin',
+        country: 'US',
+        ttlMs: 300_000,
+        fetch: async () => {
+          const r = await fetch('https://data.austintexas.gov/resource/b4k4-adkb.json?$limit=2000');
+          if (!r.ok) throw new Error(`Austin HTTP ${r.status}`);
+          return parseAustinCameras(await r.json());
+        },
+      },
+      {
+        key: 'cctv-nsw',
+        source: 'tfnsw',
+        country: 'AU',
+        ttlMs: 300_000,
+        fetch: async () => {
+          const apiKey = process.env.NSW_TRANSPORT_API_KEY;
+          if (!apiKey) throw new Error('NSW_TRANSPORT_API_KEY not configured');
 
-    // Apply country filter if provided
-    if (countryFilter) {
-      cameras = cameras.filter((c) => c.country === countryFilter.toUpperCase());
+          const r = await fetch('https://api.transport.nsw.gov.au/v1/live/cameras', {
+            headers: { Authorization: `apikey ${apiKey}` },
+          });
+          if (!r.ok) throw new Error(`NSW HTTP ${r.status}`);
+          return parseNswCameras(await r.json());
+        },
+      },
+    ];
+
+    const activeSources = sources.filter((s) => {
+      if (sourceFilter && s.source !== sourceFilter) return false;
+      if (countryFilter && s.country !== countryFilter) return false;
+      return true;
+    });
+
+    const results = await Promise.allSettled(
+      activeSources.map(async (source) => {
+        const cached = CACHE.get(source.key);
+        if (cached && Date.now() - cached.timestamp < source.ttlMs) {
+          return cached.data;
+        }
+
+        const data = await source.fetch();
+        CACHE.set(source.key, { data, timestamp: Date.now() });
+        return data;
+      }),
+    );
+
+    let cameras: CameraFeed[] = [];
+    for (const result of results) {
+      if (result.status === 'fulfilled') {
+        cameras = cameras.concat(result.value);
+      } else {
+        console.warn('[CCTV] Source failed:', result.reason);
+      }
     }
 
     // Build metadata
@@ -195,11 +198,6 @@ export async function GET(request: NextRequest) {
       meta,
     };
 
-    // Cache the response
-    CACHE.set(cacheKey, {
-      data: response,
-      timestamp: Date.now(),
-    });
 
     return NextResponse.json(response);
   } catch (err) {
