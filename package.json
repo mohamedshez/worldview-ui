@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -13,7 +13,7 @@
     "next": "16.2.0",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "resium": "^1.20.0",
+    "resium": "^1.19.2",
     "satellite.js": "^6.0.2",
     "ws": "^8.19.0"
   },

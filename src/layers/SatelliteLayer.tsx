@@ -9,7 +9,7 @@ const EllipsoidalOccluder = (Cesium as any).EllipsoidalOccluder as new (
 ) => { isPointVisible(point: Cartesian3): boolean };
 import { useEffect, useMemo, useRef, useState, memo } from 'react';
 import { propagate, eciToGeodetic, gstime, degreesLat, degreesLong } from 'satellite.js';
-import type { SatellitePosition } from '../../hooks/useSatellites';
+import type { SatellitePosition } from '../hooks/useSatellites';
 
 // Stable colour constants — avoids creating new Color objects every 2 s render
 const SAT_COLOR_ISS = Color.fromCssColorString('#00D4FF');

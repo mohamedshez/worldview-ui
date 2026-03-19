@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import type { AudioControls } from '../../hooks/useAudio';
-import type { SoundEffect } from '../../lib/audio';
+import type { AudioControls } from '../hooks/useAudio';
+import type { SoundEffect } from '../lib/audio';
 
 interface SplashScreenProps {
   onComplete: () => void;

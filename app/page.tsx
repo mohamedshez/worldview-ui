@@ -1,10 +1,11 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback } from 'react';
 import type { ShaderMode } from '@/src/shaders/postprocess';
 import type { AltitudeBand } from '@/src/layers/FlightLayer';
 import type { SatelliteCategory } from '@/src/layers/SatelliteLayer';
+import type { TrackedEntityInfo } from '@/src/globe/EntityClickHandler';
 import { useFlights } from '@/src/hooks/useFlights';
 import { useSatellites } from '@/src/hooks/useSatellites';
 import { useEarthquakes } from '@/src/hooks/useEarthquakes';
@@ -61,7 +62,7 @@ export default function Home() {
   });
 
   // Tracked entity
-  const [trackedEntity, setTrackedEntity] = useState<any>(null);
+  const [trackedEntity, setTrackedEntity] = useState<TrackedEntityInfo | null>(null);
 
   // Camera state for status bar
   const [cameraState, setCameraState] = useState({
@@ -105,6 +106,10 @@ export default function Home() {
     []
   );
 
+  const handleTrackEntity = useCallback((info: TrackedEntityInfo | null) => {
+    setTrackedEntity(info);
+  }, []);
+
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-wv-black">
       {/* 3D Globe Viewer */}
@@ -112,7 +117,7 @@ export default function Home() {
         shaderMode={shaderMode}
         mapTiles={mapTiles}
         onCameraChange={handleCameraChange}
-        onTrackEntity={setTrackedEntity}
+        onTrackEntity={handleTrackEntity}
       >
         {/* Layer components render inside the Cesium Viewer */}
         {layers.flights && (

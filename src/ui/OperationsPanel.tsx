@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { ShaderMode } from '../../shaders/postprocess';
+import type { ShaderMode } from '../shaders/postprocess';
 import type { AltitudeBand } from '../layers/FlightLayer';
 import type { SatelliteCategory } from '../layers/SatelliteLayer';
-import type { GeoStatus } from '../../hooks/useGeolocation';
+import type { GeoStatus } from '../hooks/useGeolocation';
 import MobileModal from './MobileModal';
 
 interface OperationsPanelProps {

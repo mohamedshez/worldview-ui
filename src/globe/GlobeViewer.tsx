@@ -19,7 +19,7 @@ import {
   FLIR_SHADER,
   SHADER_DEFAULTS,
   type ShaderMode,
-} from '../../shaders/postprocess';
+} from '../shaders/postprocess';
 
 // Configure API keys from Next.js environment variables
 const GOOGLE_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_API_KEY;
@@ -134,7 +134,7 @@ function ShaderManager({ shaderMode }: { shaderMode: ShaderMode }) {
 export default function GlobeViewer({ shaderMode, mapTiles, onCameraChange, onViewerReady, onTrackEntity, onCctvClick, children }: GlobeViewerProps) {
   const viewerRef = useRef<CesiumViewer | null>(null);
   const [google3dReady, setGoogle3dReady] = useState(false);
-  const google3dTilesetRef = useRef<any>(null);
+  const google3dTilesetRef = useRef<Awaited<ReturnType<typeof createGooglePhotorealistic3DTileset>> | null>(null);
 
   // Apply Google 3D Tiles on viewer ready
   const handleViewerReady = useCallback(async (viewer: CesiumViewer) => {

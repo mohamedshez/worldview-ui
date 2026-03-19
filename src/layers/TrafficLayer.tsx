@@ -19,7 +19,7 @@ import {
   Color,
   Material,
 } from 'cesium';
-import type { RoadSegment, TrafficVehicle } from '../../hooks/useTraffic';
+import type { RoadSegment, TrafficVehicle } from '../hooks/useTraffic';
 
 interface TrafficLayerProps {
   roads: RoadSegment[];

@@ -44,8 +44,8 @@ const EllipsoidalOccluder = (Cesium as any).EllipsoidalOccluder as new (
   cameraPosition: Cartesian3,
 ) => { isPointVisible(point: Cartesian3): boolean };
 
-import type { Ship, ShipCategory } from '../../hooks/useShips';
-import { getShipCategory } from '../../hooks/useShips';
+import type { Ship, ShipCategory } from '../hooks/useShips';
+import { getShipCategory } from '../hooks/useShips';
 
 /* ─── ship icon canvas ─────────────────────────────────────────── */
 

@@ -8,7 +8,7 @@ import {
   NearFarScalar,
   VerticalOrigin,
 } from 'cesium';
-import type { Earthquake } from '../../hooks/useEarthquakes';
+import type { Earthquake } from '../hooks/useEarthquakes';
 
 interface EarthquakeLayerProps {
   earthquakes: Earthquake[];

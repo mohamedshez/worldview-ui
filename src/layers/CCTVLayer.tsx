@@ -10,7 +10,7 @@ import {
   NearFarScalar,
   DistanceDisplayCondition,
 } from 'cesium';
-import type { CameraFeed } from '../../types/camera';
+import type { CameraFeed } from '../types/camera';
 
 interface CCTVLayerProps {
   cameras: CameraFeed[];

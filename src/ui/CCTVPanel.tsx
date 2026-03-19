@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
-import type { CameraFeed, CameraCountry } from '../../types/camera';
+import type { CameraFeed, CameraCountry } from '../types/camera';
 import MobileModal from './MobileModal';
 
 const IMAGE_PROXY = '/api/cctv/image';

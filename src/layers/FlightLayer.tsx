@@ -46,8 +46,8 @@ const EllipsoidalOccluder = (Cesium as any).EllipsoidalOccluder as new (
   ellipsoid: typeof Ellipsoid.WGS84,
   cameraPosition: Cartesian3,
 ) => { isPointVisible(point: Cartesian3): boolean };
-import type { Flight } from '../../hooks/useFlights';
-import { getAirportCoords } from '../../data/airports';
+import type { Flight } from '../hooks/useFlights';
+import { getAirportCoords } from '../data/airports';
 
 /* ─── aircraft icon canvas ─────────────────────────────────────── */
 

@@ -6,16 +6,34 @@
  * (required by browser autoplay policies).
  */
 
-export type SoundEffect = 'click' | 'alert' | 'success' | 'error' | 'scan' | 'lock' | 'unlock';
+export type SoundEffect =
+  | 'click'
+  | 'alert'
+  | 'success'
+  | 'error'
+  | 'scan'
+  | 'lock'
+  | 'unlock'
+  | 'bootTick'
+  | 'bootLoad'
+  | 'bootConnect'
+  | 'bootReady'
+  | 'bootOk'
+  | 'bootSeparator'
+  | 'bootSweep';
 
 interface TacticalAudio {
   muted: boolean;
   toggleMute(): boolean;
   play(effect: SoundEffect): void;
+  startAmbient(): void;
+  stopAmbient(): void;
 }
 
 let audioContext: AudioContext | null = null;
 let initialized = false;
+let ambientOscillator: OscillatorNode | null = null;
+let ambientGain: GainNode | null = null;
 
 function getAudioContext(): AudioContext {
   if (!audioContext) {
@@ -77,6 +95,13 @@ const SOUND_MAP: Record<SoundEffect, { freq: number; duration: number }> = {
   scan: { freq: 900, duration: 80 },          // Scanning sweep — brief
   lock: { freq: 1000, duration: 120 },        // Target lock — snappy
   unlock: { freq: 600, duration: 100 },       // Unlock — softer
+  bootTick: { freq: 700, duration: 70 },
+  bootLoad: { freq: 850, duration: 90 },
+  bootConnect: { freq: 980, duration: 110 },
+  bootReady: { freq: 520, duration: 180 },
+  bootOk: { freq: 760, duration: 140 },
+  bootSeparator: { freq: 420, duration: 80 },
+  bootSweep: { freq: 1100, duration: 180 },
 };
 
 /**
@@ -88,6 +113,9 @@ export const tacticalAudio: TacticalAudio = {
 
   toggleMute(): boolean {
     this.muted = !this.muted;
+    if (this.muted) {
+      this.stopAmbient();
+    }
     return this.muted;
   },
 
@@ -111,6 +139,50 @@ export const tacticalAudio: TacticalAudio = {
     const sound = SOUND_MAP[effect];
     if (sound) {
       playBeep(sound.freq, sound.duration);
+    }
+  },
+
+  startAmbient(): void {
+    if (this.muted || ambientOscillator) return;
+
+    try {
+      const ctx = getAudioContext();
+      if (ctx.state === 'suspended') {
+        void ctx.resume();
+      }
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.value = 45;
+      gain.gain.value = 0.015;
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+
+      ambientOscillator = osc;
+      ambientGain = gain;
+    } catch (e) {
+      console.warn('Ambient audio start failed:', e);
+    }
+  },
+
+  stopAmbient(): void {
+    try {
+      if (ambientOscillator) {
+        ambientOscillator.stop();
+        ambientOscillator.disconnect();
+      }
+      if (ambientGain) {
+        ambientGain.disconnect();
+      }
+    } catch {
+      // best-effort cleanup
+    } finally {
+      ambientOscillator = null;
+      ambientGain = null;
     }
   },
 };
