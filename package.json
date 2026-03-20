@@ -12,6 +12,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@vercel/speed-insights": "^2.0.0",
     "cesium": "^1.139.1",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
