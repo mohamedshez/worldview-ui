@@ -8,14 +8,16 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # Worldview — Project-Specific Agent Guide
 
-Worldview is a tactical intelligence 3D globe viewer built with **Next.js 16.2.0**, **React 19.2.4**, **CesiumJS** (via **Resium**), and **Tailwind CSS v4**. It is being migrated from a Vite React SPA — some source files still carry Vite-era patterns (noted below).
+Worldview is a tactical intelligence 3D globe viewer built with **Next.js 16.2.0**, **React 19.2.4**, **CesiumJS** (via **Resium**), and **Tailwind CSS v4**.
 
 ## Commands
 
 ```bash
 npm run dev      # start dev server on http://localhost:3000
 npm run build    # production build
+npm run start    # run production server
 npm run lint     # ESLint (eslint-config-next/core-web-vitals + typescript)
+npm run proxy    # optional standalone Express proxy on http://localhost:3001
 ```
 
 ## Directory Layout
@@ -26,22 +28,32 @@ app/                     # Next.js App Router — entry points only
   page.tsx               # Main page — mounts GlobeViewer dynamically (ssr: false)
   globals.css            # Tailwind v4 import + wv-* design tokens
   api/
-    flights/route.ts     # Proxy + in-memory cache for flight data
+    flights/route.ts     # Global flights (FR24 primary, adsb.fi fallback) + route registry seed
+    flights/live/route.ts # Regional adsb.fi feed (lat/lon/dist query)
+    satellites/route.ts  # TLE proxy (primary API + CelesTrak fallback)
+    ships/route.ts       # AISStream burst collection + moving filter
+    cctv/route.ts        # Multi-source CCTV aggregation (TfL, Austin, NSW)
+    cctv/image/route.ts  # CORS-safe image proxy with short TTL cache
+    geolocation/route.ts # IP geolocation fallback endpoint
+    traffic/roads/route.ts # Road network endpoint (Overpass + static Sydney fallback)
+    health/route.ts      # Lightweight health/uptime probe
 src/                     # All application source (NOT inside app/)
   globe/
     GlobeViewer.tsx      # Cesium <Viewer> root; ShaderManager inner component
     EntityClickHandler.tsx  # drillPick → entity classification → camera tracking
-  hooks/                 # Data-fetching hooks; all accept `enabled: boolean`
+  hooks/                 # Data/utility hooks (telemetry hooks accept `enabled: boolean`)
     useFlights.ts        # Global aircraft (20 s poll → /api/flights)
     useFlightsLive.ts    # Regional aircraft (5 s poll → /api/flights/live, adsb.fi)
     useSatellites.ts     # TLE propagation via satellite.js (→ /api/satellites)
     useShips.ts          # AIS vessels (30 s poll → /api/ships)
     useEarthquakes.ts    # USGS direct fetch (60 s poll, no proxy)
-    useTraffic.ts        # Road network + animated vehicles (→ /api/traffic)
+    useTraffic.ts        # Road network + animated vehicles (→ /api/traffic/roads)
     useCameras.ts        # CCTV feeds (5 min poll → /api/cctv)
     useGeolocation.ts    # Browser GPS → IP fallback (→ /api/geolocation)
     useAudio.ts          # Wraps tacticalAudio singleton from src/lib/audio.ts
     useIsMobile.ts       # matchMedia breakpoint (768 px)
+  lib/server/
+    flightRouteRegistry.ts # In-memory route metadata bridge: /api/flights -> /api/flights/live
   layers/                # Cesium layer renderers (children of <Viewer>)
     FlightLayer.tsx      # BillboardCollection + LabelCollection + PolylineCollection
     ShipLayer.tsx        # Same imperative pattern as FlightLayer
@@ -101,11 +113,15 @@ data.map(item => <Entity key={item.id} ... />)
 
 ## Data Hook Conventions
 
-Every data hook:
-- Takes `enabled: boolean` as first argument; clears state and returns early when `false`.
-- Uses `setTimeout`-based recursive polling (not `setInterval`) with exponential backoff on errors.
-- Returns `{ data, feedItems }` where `feedItems: IntelFeedItem[]` feed the `IntelFeed` component.
-- **Import `IntelFeedItem` from `../ui/IntelFeed`** (corrected path — not `../components/ui/IntelFeed`)
+Telemetry hooks (`useFlights`, `useSatellites`, `useShips`, `useEarthquakes`, `useCameras`) typically:
+- Take `enabled: boolean` and clear state/return early when `false`.
+- Return domain data plus `feedItems: IntelFeedItem[]` for `IntelFeed`.
+- **Import `IntelFeedItem` from `../ui/IntelFeed`**.
+
+Polling strategy is hook-specific in the current codebase:
+- `setTimeout` recursion with exponential backoff: `useFlights`, `useFlightsLive`, `useShips`.
+- `setInterval` cadence: `useEarthquakes`, `useSatellites`, `useCameras`.
+- `useTraffic` is on-demand by camera bbox and returns `{ roads, vehicles, loading, shouldFetchRoads }` (no `feedItems`).
 
 Polling intervals: flights 20 s · flights-live 5 s · ships 30 s · satellites TLE 2 h (positions 2 s) · earthquakes 60 s · traffic on-demand · cameras 5 min.
 
@@ -127,17 +143,20 @@ export async function GET(request: Request) {
 }
 ```
 
-Only `app/api/flights/route.ts` exists — it is a stub. The following routes are referenced by hooks but **not yet implemented**: `/api/flights/live`, `/api/satellites`, `/api/ships`, `/api/traffic`, `/api/cctv`, `/api/cctv/image`, `/api/geolocation`.
+Route handlers are implemented for `/api/flights`, `/api/flights/live`, `/api/satellites`, `/api/ships`, `/api/cctv`, `/api/cctv/image`, `/api/geolocation`, `/api/traffic/roads`, and `/api/health`.
+
+Note: traffic clients should call `/api/traffic/roads` (there is no `app/api/traffic/route.ts`).
 
 ## Environment Variables
 
 Server-side credentials live in `server/.env` (not `.env.local`). They must be read in route handlers via `process.env.*`. For Next.js route handlers to pick them up, the file must be loaded explicitly or the variables copied to `.env.local`.
 
-Client-accessible vars need the `NEXT_PUBLIC_` prefix. `GlobeViewer.tsx` currently reads `import.meta.env.VITE_GOOGLE_API_KEY` and `import.meta.env.VITE_CESIUM_ION_TOKEN` — **Vite migration leftover**. When implementing these, use `process.env.NEXT_PUBLIC_GOOGLE_API_KEY` and `process.env.NEXT_PUBLIC_CESIUM_ION_TOKEN` instead, and update `GlobeViewer.tsx` accordingly.
+Client-accessible vars need the `NEXT_PUBLIC_` prefix. `src/globe/GlobeViewer.tsx` reads `process.env.NEXT_PUBLIC_GOOGLE_API_KEY` and `process.env.NEXT_PUBLIC_CESIUM_ION_TOKEN`.
 
 Key credentials available in `server/.env`:
 - `OPENSKY_CLIENT_ID` / `OPENSKY_CLIENT_SECRET` — OpenSky Network OAuth2 (flight data)
 - `AISSTREAM_API_KEY` — AISStream.io WebSocket API (ship AIS data)
+- `NSW_TRANSPORT_API_KEY` — Transport for NSW camera API (CCTV AU source)
 
 ## Tailwind CSS v4
 
@@ -158,28 +177,20 @@ PostCSS plugin is `@tailwindcss/postcss` (not `tailwindcss` directly). Custom `w
 
 ## Missing Source Files (Not Yet Created)
 
-The following modules are imported but do not exist yet — create them before touching dependent code:
+None currently. Previously missing modules now exist:
 
-| Import path | Used by |
+| Import path | Notes |
 |---|---|
-| `src/lib/audio.ts` (`tacticalAudio` singleton, `SoundEffect` type) | `useAudio.ts`, `SplashScreen.tsx` |
-| `src/data/airports.ts` (`getAirportCoords`) | `FlightLayer.tsx` |
+| `src/lib/audio.ts` | Tactical audio singleton used by `useAudio.ts` and `SplashScreen.tsx` |
+| `src/data/airports.ts` | Airport coordinate lookup used by `FlightLayer.tsx` |
 
 ## Known Issues & Vite Migration Leftovers
 
-**Import path errors** — several files incorrectly reference non-existent `components/` path:
-- Hooks in `src/hooks/` import `IntelFeedItem` from `../components/ui/IntelFeed` — should be `../ui/IntelFeed`
-  - Affected: `useFlights.ts`, `useFlightsLive.ts`, `useEarthquakes.ts`, `useSatellites.ts`, `useCameras.ts`, `useShips.ts`
-- `app/page.tsx` imports from `@/components/ui/` — should be `@/src/ui/`
-
-**Vite API tokens in GlobeViewer.tsx** — reads `import.meta.env.VITE_GOOGLE_API_KEY` and `import.meta.env.VITE_CESIUM_ION_TOKEN`. Update to use `process.env.NEXT_PUBLIC_GOOGLE_API_KEY` and `process.env.NEXT_PUBLIC_CESIUM_ION_TOKEN` instead.
-
-**Missing dependencies in package.json** — the following are imported in source but not listed:
-- `cesium` (via `resium`)
-- `resium`
-- `satellite.js` (TLE propagation in `useSatellites.ts`)
-
-Install these before the project will run.
+Migration leftovers documented in older status files have been addressed in current source:
+- Hooks import `IntelFeedItem` from `../ui/IntelFeed`.
+- `app/page.tsx` imports UI/components from `@/src/...`.
+- `src/globe/GlobeViewer.tsx` uses `process.env.NEXT_PUBLIC_*` (not `import.meta.env`).
+- `package.json` includes `cesium`, `resium`, and `satellite.js`.
 
 ## Shader System
 
@@ -191,5 +202,5 @@ Install these before the project will run.
 
 ## Type Definitions
 
-- `IntelFeedItem` — defined and exported from `src/ui/IntelFeed.tsx`. All data hooks return `feedItems: IntelFeedItem[]`. Shape: `{ id, time, type, message }` where `type` is one of `'flight' | 'seismic' | 'satellite' | 'system' | 'cctv' | 'ship'`.
+- `IntelFeedItem` — defined and exported from `src/ui/IntelFeed.tsx`. Telemetry hooks return `feedItems: IntelFeedItem[]`. Shape: `{ id, time, type, message }` where `type` is one of `'flight' | 'seismic' | 'satellite' | 'system' | 'cctv' | 'ship'`.
 

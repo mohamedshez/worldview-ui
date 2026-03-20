@@ -13,6 +13,9 @@
   <a href="https://www.shez.app"><strong>🔗 Live Demo — www.shez.app</strong></a>
 </p>
 
+### 🌍 WorldView-UI Demo Video
+https://github.com/user-attachments/assets/b2bd05d2-f7be-49c8-a8c6-452b6b60cb34
+
 <p align="center">
   <img src="https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white" alt="Next.js 16" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React 19" />
