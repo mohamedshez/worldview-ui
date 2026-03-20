@@ -2,7 +2,7 @@
   <img src="https://img.shields.io/badge/WORLDVIEW--UI-Geospatial%20Intelligence-00D4FF?style=for-the-badge&labelColor=0A0A0A" alt="WorldView-UI" />
 </p>
 
-<h1 align="center">🛰️ WORLDVIEW-UI — Geospatial Intelligence Dashboard</h1>
+<h1 align="center">🛰️ WORLDVIEW-UI - Geospatial Intelligence Dashboard</h1>
 
 <p align="center">
   A modern, real-time geospatial intelligence platform built with Next.js and CesiumJS.<br/>
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://shez.app"><strong>🔗 Live Demo — shez.app</strong></a>
+  <a href="https://www.shez.app"><strong>🔗 Live Demo — www.shez.app</strong></a>
 </p>
 
 <p align="center">
