@@ -37,6 +37,7 @@ function formatAltitude(metres: number): string {
 
 export default function StatusBar({ camera, shaderMode, dataStatus, isMobile = false }: StatusBarProps) {
   const [clock, setClock] = useState(new Date());
+  const appVersion = process.env.NEXT_PUBLIC_APP_VERSION ?? 'dev';
 
   useEffect(() => {
     const timer = setInterval(() => setClock(new Date()), 1000);
@@ -61,6 +62,7 @@ export default function StatusBar({ camera, shaderMode, dataStatus, isMobile = f
         <span className="text-wv-cyan">{latShort} {lonShort}</span>
         <span className="text-wv-green glow-green font-bold tracking-wider">{utcShort}</span>
         <span className="text-wv-text">{alt}</span>
+        <span className="text-wv-amber">v{appVersion}</span>
       </div>
     );
   }
@@ -109,6 +111,9 @@ export default function StatusBar({ camera, shaderMode, dataStatus, isMobile = f
         </span>
         <span className="border-l border-wv-border pl-4">
           OPTICS <span className="text-wv-cyan uppercase">{shaderMode === 'none' ? 'STD' : shaderMode}</span>
+        </span>
+        <span className="border-l border-wv-border pl-4 text-wv-amber">
+          VER <span>v{appVersion}</span>
         </span>
       </div>
     </div>
