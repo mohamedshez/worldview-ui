@@ -1,8 +1,8 @@
+<h1 align="center">🛰️ WORLDVIEW-UI - Geospatial Intelligence Dashboard</h1>
+
 <p align="center">
   <img src="https://img.shields.io/badge/WORLDVIEW--UI-Geospatial%20Intelligence-00D4FF?style=for-the-badge&labelColor=0A0A0A" alt="WorldView-UI" />
 </p>
-
-<h1 align="center">🛰️ WORLDVIEW-UI - Geospatial Intelligence Dashboard</h1>
 
 <p align="center">
   A modern, real-time geospatial intelligence platform built with Next.js and CesiumJS.<br/>
@@ -10,11 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://www.shez.app"><strong>🔗 Live Demo — www.shez.app</strong></a>
+  <a href="https://www.shez.app"><strong>🔗 Live Demo - www.shez.app</strong></a>
 </p>
-
-### 🌍 WorldView-UI Demo Video
-https://github.com/user-attachments/assets/b2bd05d2-f7be-49c8-a8c6-452b6b60cb34
 
 <p align="center">
   <img src="https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white" alt="Next.js 16" />
@@ -24,6 +21,7 @@ https://github.com/user-attachments/assets/b2bd05d2-f7be-49c8-a8c6-452b6b60cb34
   <img src="https://img.shields.io/badge/Tailwind-4-38BDF8?logo=tailwindcss&logoColor=white" alt="Tailwind 4" />
   <img src="https://img.shields.io/badge/Node.js-20-339933?logo=node.js&logoColor=white" alt="Node.js 20" />
 </p>
+https://github.com/user-attachments/assets/b2bd05d2-f7be-49c8-a8c6-452b6b60cb34
 
 ---
 
