@@ -31,7 +31,7 @@ https://github.com/user-attachments/assets/b2bd05d2-f7be-49c8-a8c6-452b6b60cb34
 
 WorldView-UI transforms publicly available geospatial data into a cohesive, military-grade situational awareness dashboard. Built as a modern alternative to traditional command-and-control interfaces, it demonstrates what's possible when combining open data sources with contemporary web technologies.
 
-The platform aggregates seven distinct data layers into a single, interactive 3D globe with a dark tactical interface and real-time visual effects.
+The platform aggregates six distinct data layers into a single, interactive 3D globe with a dark tactical interface and real-time visual effects.
 
 ### ✨ Key Features
 
@@ -39,7 +39,6 @@ The platform aggregates seven distinct data layers into a single, interactive 3D
 |-------|-------------|------------------|-------------|
 | ✈️ **Commercial Flights** | FlightRadar24 + adsb.fi | 5–20 seconds | ~25,000+ global aircraft with altitude-based coloring and route visualization |
 | 🛰️ **Satellites** | CelesTrak TLE + SGP4 | 2 seconds (propagation) | Live orbital tracking with ground tracks, nadir lines, and future path prediction |
-| 🌊 **Flood Warnings** | USGS/NOAA | 10–30 minutes | Real-time flood alerts, water levels, and affected areas with severity indicators |
 | 🌋 **Earthquakes** | USGS GeoJSON | 60 seconds | Recent seismic activity with magnitude-based scaling and pulsing markers |
 | 🚢 **Maritime Traffic** | AISStream.io | 60 seconds (burst-cached) | Global vessel tracking with ship type classification and movement trails |
 | 🚗 **Road Traffic** | OpenStreetMap Overpass | On-demand | Dynamic road network visualization with animated particle flow |
@@ -70,30 +69,29 @@ Unlike traditional geospatial applications, WorldView-UI prioritizes:
 ┌──────────────────────────────────────────────────────────────┐
 │                    Browser (Next.js App)                      │
 │  ┌────────────────────────────────────────────────────────┐  │
-│  │ • React Server Components (static UI)                  │  │
-│  │ • Client Component: Cesium globe & layers              │  │
-│  │ • Real-time data via polling (5–60 s per layer)        │  │
+│  │ • Client page (`app/page.tsx`) + dynamic Cesium load   │  │
+│  │ • Earthquakes fetch directly from USGS                 │  │
+│  │ • Other telemetry via `/api/*` routes                  │  │
 │  └────────────────────────────────────────────────────────┘  │
 └────────────────────────────┬─────────────────────────────────┘
                              │ fetch /api/*
                              ▼
 ┌──────────────────────────────────────────────────────────────┐
 │              Next.js API Routes (serverless)                   │
-│  • /api/flights        – FR24 / OpenSky proxy (30 s cache)   │
+│  • /api/flights        – FR24 + adsb.fi fallback             │
 │  • /api/flights/live   – adsb.fi regional (4 s cache)        │
-│  • /api/satellites     – CelesTrak TLE (2 h cache)           │
-│  • /api/earthquakes    – USGS GeoJSON (60 s cache)           │
-│  • /api/floods         – USGS / NOAA water levels (10 m)     │
+│  • /api/satellites     – TLE proxy (2 h cache)               │
 │  • /api/ships          – AISStream.io burst (60 s cache)     │
-│  • /api/traffic        – OpenStreetMap Overpass (24 h cache) │
+│  • /api/traffic/roads  – Overpass + static fallback          │
 │  • /api/cctv           – Camera feed aggregation (5 m cache) │
 │  • /api/cctv/image     – CORS-bypassing image proxy          │
+│  • /api/geolocation    – IP geolocation fallback             │
+│  • /api/health         – Uptime/status probe                 │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 ### 🔄 Data Flow
-
-1. **Client-side hooks** (`useFlights`, `useShips`, etc.) poll Next.js API routes at configurable intervals
+1. **Client-side hooks** (`useFlights`, `useShips`, etc.) poll Next.js API routes; `useEarthquakes` fetches USGS directly
 2. **API routes** act as proxies — they fetch from upstream providers, cache responses, and handle authentication
 3. **CesiumJS scene** renders entities using imperative primitives for optimal performance
 4. **UI components** display controls and real-time event feeds outside the 3D canvas
@@ -104,7 +102,6 @@ Unlike traditional geospatial applications, WorldView-UI prioritizes:
 ## 🛠️ Technology Stack
 
 ### Frontend
-
 - **Framework**: Next.js 16 (App Router) with React 19
 - **3D Rendering**: CesiumJS 1.138 via Resium React bindings
 - **Styling**: Tailwind CSS 4 with custom tactical theme
@@ -112,13 +109,11 @@ Unlike traditional geospatial applications, WorldView-UI prioritizes:
 - **Build Tool**: Built-in Next.js compiler (SWC)
 
 ### Backend (API Routes)
-
 - **Runtime**: Node.js 20+ (serverless on Vercel)
 - **Caching**: In-memory with TTL (simplified for serverless)
 - **External APIs**: REST + WebSocket (AISStream burst pattern)
 
 ### Key Libraries
-
 - `satellite.js` – SGP4 orbit propagation
 - `ws` – WebSocket client for AISStream
 - `resium` – React bindings for CesiumJS
@@ -128,13 +123,11 @@ Unlike traditional geospatial applications, WorldView-UI prioritizes:
 ## 🚀 Getting Started
 
 ### Prerequisites
-
 - Node.js 20.x or later
 - npm 10.x or later
 - Git
 
 ### Installation
-
 ```bash
 # Clone the repository
 git clone https://github.com/shez1461/worldview-ui.git
@@ -148,7 +141,6 @@ cp .env.local.example .env.local
 ```
 
 ### Environment Configuration
-
 WorldView-UI requires several API keys to function fully. Edit `.env.local` after copying:
 
 ```bash
@@ -156,27 +148,35 @@ WorldView-UI requires several API keys to function fully. Edit `.env.local` afte
 NEXT_PUBLIC_GOOGLE_API_KEY=your_google_maps_api_key
 NEXT_PUBLIC_CESIUM_ION_TOKEN=your_cesium_ion_token
 
-# CCTV providers (optional – layers degrade gracefully)
-NEXT_PUBLIC_NSW_TRANSPORT_API_KEY=your_nsw_transport_key
+# Optional UI version tag shown in StatusBar
+NEXT_PUBLIC_APP_VERSION=dev
 
 # Server-side only (never exposed to client)
 AISSTREAM_API_KEY=your_aisstream_api_key
 OPENSKY_CLIENT_ID=your_opensky_client_id
 OPENSKY_CLIENT_SECRET=your_opensky_client_secret
+NSW_TRANSPORT_API_KEY=your_nsw_transport_key
+```
+
+### Useful Scripts
+```bash
+npm run dev
+npm run build
+npm run start
+npm run lint
+npm run proxy
+npm run copy-cesium-assets
 ```
 
 ### Development Server
-
 ```bash
 npm run dev
 ```
-
 Visit [http://localhost:3000](http://localhost:3000) to see the application.
 
 ---
 
 ## 🔑 Obtaining API Keys
-
 ### 🗺️ Google Maps 3D Tiles
 
 1. Visit [Google Cloud Console](https://console.cloud.google.com/)
@@ -206,36 +206,7 @@ Visit [http://localhost:3000](http://localhost:3000) to see the application.
 
 1. Register at [Transport NSW Open Data](https://opendata.transport.nsw.gov.au/)
 2. Create an application and subscribe to **Traffic & Cameras**
-3. Add key to `NEXT_PUBLIC_NSW_TRANSPORT_API_KEY`
-
----
-
-## 🌊 Flood Warning Layer
-
-WorldView-UI includes a custom flood monitoring layer — a feature not found in similar projects.
-
-### Data Sources
-
-- **USGS Water Services** – Real-time stream gauge data
-- **NOAA National Water Center** – Flood stage forecasts
-- **European Flood Awareness System** – (optional, can be added)
-
-### Implementation
-
-| File | Purpose |
-|------|---------|
-| `src/hooks/useFloods.ts` | Fetches and processes flood data |
-| `src/layers/FloodLayer.tsx` | Renders flood markers with severity indicators |
-| `app/api/floods/route.ts` | Proxies and caches external flood APIs |
-
-### Visual Indicators
-
-| Severity | Colour | Icon | Description |
-|----------|--------|------|-------------|
-| Major | 🔴 Red | ⚠️ | Flood stage exceeded, active inundation |
-| Moderate | 🟠 Orange | 📈 | Near flood stage, rising rapidly |
-| Minor | 🟡 Yellow | 📊 | Above normal but not flooding |
-| Watch | 🔵 Blue | 👁️ | Forecast predicts potential flooding |
+3. Add key to `NSW_TRANSPORT_API_KEY`
 
 ---
 
@@ -251,12 +222,12 @@ worldview-ui/
 │       ├── flights/             # Global flight data (FR24 / OpenSky)
 │       ├── flights/live/        # Regional high-frequency (adsb.fi)
 │       ├── satellites/          # TLE fetch + SGP4 propagation
-│       ├── earthquakes/         # USGS GeoJSON feed
-│       ├── floods/              # USGS / NOAA water levels
 │       ├── ships/               # AISStream.io burst cache
-│       ├── traffic/             # OpenStreetMap road network
+│       ├── traffic/roads/       # OpenStreetMap road network
 │       ├── cctv/                # Camera feed aggregation
-│       └── cctv/image/          # CORS-bypassing image proxy
+│       ├── cctv/image/          # CORS-bypassing image proxy
+│       ├── geolocation/         # IP geolocation fallback
+│       └── health/              # uptime/status probe
 ├── src/
 │   ├── globe/                   # Cesium viewer components
 │   │   ├── GlobeViewer.tsx      # <Viewer> root + ShaderManager
@@ -265,7 +236,6 @@ worldview-ui/
 │   │   ├── FlightLayer.tsx      # BillboardCollection + PolylineCollection
 │   │   ├── SatelliteLayer.tsx   # React <Entity> per satellite
 │   │   ├── EarthquakeLayer.tsx  # Declarative <Entity> + memo()
-│   │   ├── FloodLayer.tsx       # Flood severity markers
 │   │   ├── ShipLayer.tsx        # BillboardCollection (AIS vessels)
 │   │   ├── TrafficLayer.tsx     # PolylineCollection + PointPrimitiveCollection
 │   │   └── CCTVLayer.tsx        # BillboardCollection (camera icons)
@@ -274,7 +244,6 @@ worldview-ui/
 │   │   ├── useFlightsLive.ts    # Regional aircraft (5 s poll)
 │   │   ├── useSatellites.ts     # TLE propagation via satellite.js
 │   │   ├── useEarthquakes.ts    # USGS direct fetch (60 s poll)
-│   │   ├── useFloods.ts         # Flood warnings (10 m poll)
 │   │   ├── useShips.ts          # AIS vessels (30 s poll)
 │   │   ├── useTraffic.ts        # Road network + animated vehicles
 │   │   ├── useCameras.ts        # CCTV feeds (5 min poll)
@@ -320,7 +289,6 @@ Click any object on the globe to lock the camera and follow its movement:
 | Satellites | 200 km | Orbital perspective |
 | Ships | 20 km | Low-angle tracking |
 | Earthquakes | 100 km | Overhead |
-| Flood zones | 25 km | Area overview |
 | CCTV cameras | 2 km | Street-level |
 
 Press **ESC** to release tracking.
@@ -350,13 +318,12 @@ Cycle through post-processing effects for different analytical perspectives:
 | `/api/flights` | GET | 30 s | Global commercial aircraft |
 | `/api/flights/live?lat&lon&dist` | GET | 4 s | Regional high-frequency flights |
 | `/api/satellites` | GET | 2 h | TLE data for all tracked satellites |
-| `/api/earthquakes` | GET | 60 s | Recent seismic events |
-| `/api/floods` | GET | 10 m | Active flood warnings and water levels |
 | `/api/ships?moving=1` | GET | 60 s | Maritime vessel positions |
-| `/api/traffic/roads?bbox` | GET | 24 h | Road network geometry |
+| `/api/traffic/roads?south&west&north&east` | GET | 24 h | Road network geometry |
 | `/api/cctv?country` | GET | 5 m | Camera feed locations |
 | `/api/cctv/image?url` | GET | 60 s | CORS-bypassing image proxy |
-| `/api/health` | GET | — | Server status and cache metrics |
+| `/api/geolocation` | GET | — | IP geolocation fallback |
+| `/api/health` | GET | — | Server status and uptime |
 
 ---
 
@@ -405,7 +372,7 @@ WorldView-UI handles thousands of moving entities through several techniques:
 
 ### React
 
-- **Client components only for interactive parts** – Static UI uses Server Components
+- **Client-driven UI shell** – `app/page.tsx` is a client component; Cesium loads via dynamic import (`{ ssr: false }`)
 - **Memoisation** – `useMemo` and `useCallback` prevent unnecessary re-renders
 - **Dynamic imports** – Cesium loads only when needed (`{ ssr: false }`)
 
@@ -427,14 +394,13 @@ Contributions are welcome! Areas where help is most valuable:
 
 ### Original Inspiration
 
-This project builds upon concepts from [kevtoe/worldview](https://github.com/kevtoe/worldview), adapted and extended for the Next.js ecosystem with additional features including flood monitoring.
+This project builds upon concepts from [kevtoe/worldview](https://github.com/kevtoe/worldview), adapted and extended for the Next.js ecosystem.
 
 ### Data Providers
 
 - **Flight tracking**: FlightRadar24, adsb.fi, OpenSky Network
 - **Satellite orbits**: CelesTrak
 - **Earthquakes**: USGS
-- **Flood data**: USGS Water Services, NOAA
 - **Maritime**: AISStream.io
 - **Road networks**: OpenStreetMap contributors
 - **CCTV feeds**: Transport for London, City of Austin, Transport for NSW
