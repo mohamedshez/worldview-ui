@@ -148,8 +148,9 @@ WorldView-UI requires several API keys to function fully. Edit `.env.local` afte
 NEXT_PUBLIC_GOOGLE_API_KEY=your_google_maps_api_key
 NEXT_PUBLIC_CESIUM_ION_TOKEN=your_cesium_ion_token
 
-# Optional UI version tag shown in StatusBar
-NEXT_PUBLIC_APP_VERSION=dev
+# Optional manual override for UI version shown in StatusBar.
+# If omitted, version is derived automatically from git tags at build time.
+# NEXT_PUBLIC_APP_VERSION=0.7.0
 
 # Server-side only (never exposed to client)
 AISSTREAM_API_KEY=your_aisstream_api_key

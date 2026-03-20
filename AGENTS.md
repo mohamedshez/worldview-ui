@@ -136,7 +136,7 @@ Note: traffic clients should call `/api/traffic/roads` (there is no `app/api/tra
 ## Environment Variables
 Server-side credentials live in `server/.env` (not `.env.local`). They must be read in route handlers via `process.env.*`. For Next.js route handlers to pick them up, the file must be loaded explicitly or the variables copied to `.env.local`.
 Client-accessible vars need the `NEXT_PUBLIC_` prefix. `src/globe/GlobeViewer.tsx` reads `process.env.NEXT_PUBLIC_GOOGLE_API_KEY` and `process.env.NEXT_PUBLIC_CESIUM_ION_TOKEN`.
-Optional UI version tag: `src/ui/StatusBar.tsx` reads `process.env.NEXT_PUBLIC_APP_VERSION` (defaults to `dev`).
+Optional UI version override: `src/ui/StatusBar.tsx` reads `process.env.NEXT_PUBLIC_APP_VERSION`. If unset, `next.config.ts` derives it from git tags at build time.
 
 Key credentials available in `server/.env`:
 - `OPENSKY_CLIENT_ID` / `OPENSKY_CLIENT_SECRET` — OpenSky Network OAuth2 (flight data)

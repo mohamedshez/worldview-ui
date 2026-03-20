@@ -113,7 +113,7 @@ export default function StatusBar({ camera, shaderMode, dataStatus, isMobile = f
           OPTICS <span className="text-wv-cyan uppercase">{shaderMode === 'none' ? 'STD' : shaderMode}</span>
         </span>
         <span className="border-l border-wv-border pl-4 text-wv-amber">
-          VER <span>v{appVersion}</span>
+          VER <span>{appVersion}</span>
         </span>
       </div>
     </div>
