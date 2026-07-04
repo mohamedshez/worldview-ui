@@ -1,4 +1,4 @@
-<h1 align="center">🛰️ WORLDVIEW-UI - Geospatial Intelligence Dashboard</h1>
+<h1 align="center">🛰️ WORLDVIEW - UI - Geospatial Intelligence Dashboard</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/WORLDVIEW--UI-Geospatial%20Intelligence-00D4FF?style=for-the-badge&labelColor=0A0A0A" alt="WorldView-UI" />
