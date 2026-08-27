@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://www.shez.app"><strong>🔗 Live Demo - www.shez.app</strong></a>
+  <a href="https://worldviewos.shez.app"><strong>🔗 Live Demo - worldviewos.shez.app</strong></a>
 </p>
 
 <p align="center">
@@ -345,7 +345,7 @@ After deployment:
 
 1. Go to your project dashboard on Vercel
 2. Navigate to **Settings → Domains**
-3. Add `shez.app` and follow the DNS configuration instructions
+3. Add `worldviewos.shez.app` and follow the DNS configuration instructions
 
 Vercel will automatically provision SSL certificates.
 
