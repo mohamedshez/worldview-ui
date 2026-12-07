@@ -1,66 +1,38 @@
-<h1 align="center">🛰️ WORLDVIEW - UI - Geospatial Intelligence Dashboard</h1>
+<div align="center">
 
-<p align="center">
-  <img src="https://img.shields.io/badge/WORLDVIEW--UI-Geospatial%20Intelligence-00D4FF?style=for-the-badge&labelColor=0A0A0A" alt="WorldView-UI" />
-</p>
+<img src="public/favicon.svg" alt="WorldView-UI logo" width="112">
 
-<p align="center">
-  A modern, real-time geospatial intelligence platform built with Next.js and CesiumJS.<br/>
-  Monitor global activity through an interactive 3D interface with live data from multiple public sources.
-</p>
+# WORLDVIEW-UI
 
-<p align="center">
-  <a href="https://worldviewos.shez.app"><strong>🔗 Live Demo - worldviewos.shez.app</strong></a>
-</p>
+**The planet, live, on a 3D globe.**
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Next.js-16-000000?logo=next.js&logoColor=white" alt="Next.js 16" />
-  <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/CesiumJS-1.138-6CADDF?logo=cesium&logoColor=white" alt="CesiumJS" />
-  <img src="https://img.shields.io/badge/Tailwind-4-38BDF8?logo=tailwindcss&logoColor=white" alt="Tailwind 4" />
-  <img src="https://img.shields.io/badge/Node.js-20-339933?logo=node.js&logoColor=white" alt="Node.js 20" />
-</p>
+![Next.js 16](https://img.shields.io/badge/Next.js-16-0e9f5a?style=for-the-badge&labelColor=06140d&logo=nextdotjs&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-0e9f5a?style=for-the-badge&labelColor=06140d&logo=react&logoColor=white)
+![TypeScript 5](https://img.shields.io/badge/TypeScript-5-0e9f5a?style=for-the-badge&labelColor=06140d&logo=typescript&logoColor=white)
+![CesiumJS 1.139](https://img.shields.io/badge/CesiumJS-1.139-0e9f5a?style=for-the-badge&labelColor=06140d&logo=cesium&logoColor=white)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-0e9f5a?style=for-the-badge&labelColor=06140d&logo=tailwindcss&logoColor=white)
+![Node 24](https://img.shields.io/badge/Node-24-0e9f5a?style=for-the-badge&labelColor=06140d&logo=nodedotjs&logoColor=white)
+
+**[▶ Open worldviewos.shez.app](https://worldviewos.shez.app)** · [Watch the video](https://youtu.be/q8ASmSO6uIc) · [API routes](#-api-routes) · [Get started](#-getting-started)
+
+</div>
 
 https://github.com/user-attachments/assets/b2bd05d2-f7be-49c8-a8c6-452b6b60cb34
 
-YouTube link: https://youtu.be/q8ASmSO6uIc
+WorldView-UI puts six kinds of public data on one interactive globe, with a dark control-room look. Click a plane, ship or satellite and the camera follows it.
 
----
+## 🛰️ On the globe
 
-## 📋 Overview
+| Layer | Source | Refreshed | What you see |
+| --- | --- | --- | --- |
+| ✈️ **Flights** | FlightRadar24, adsb.fi | 5–20 seconds | Aircraft coloured by altitude, with routes |
+| 🛰️ **Satellites** | CelesTrak | 2 seconds | Orbits, ground tracks and the path ahead |
+| 🌋 **Earthquakes** | USGS | 60 seconds | Pulsing markers, sized by magnitude |
+| 🚢 **Ships** | AISStream.io | 30 seconds, cached for 60 | Vessels by type, with trails |
+| 🚗 **Road traffic** | OpenStreetMap | On demand | Real roads with simulated vehicles |
+| 📹 **Public cameras** | London, Austin, New South Wales | 5 minutes | Live pictures at their real locations |
 
-WorldView-UI transforms publicly available geospatial data into a cohesive, military-grade situational awareness dashboard. Built as a modern alternative to traditional command-and-control interfaces, it demonstrates what's possible when combining open data sources with contemporary web technologies.
-
-The platform aggregates six distinct data layers into a single, interactive 3D globe with a dark tactical interface and real-time visual effects.
-
-### ✨ Key Features
-
-| Layer | Data Source | Update Frequency | Description |
-|-------|-------------|------------------|-------------|
-| ✈️ **Commercial Flights** | FlightRadar24 + adsb.fi | 5–20 seconds | ~25,000+ global aircraft with altitude-based coloring and route visualization |
-| 🛰️ **Satellites** | CelesTrak TLE + SGP4 | 2 seconds (propagation) | Live orbital tracking with ground tracks, nadir lines, and future path prediction |
-| 🌋 **Earthquakes** | USGS GeoJSON | 60 seconds | Recent seismic activity with magnitude-based scaling and pulsing markers |
-| 🚢 **Maritime Traffic** | AISStream.io | 60 seconds (burst-cached) | Global vessel tracking with ship type classification and movement trails |
-| 🚗 **Road Traffic** | OpenStreetMap Overpass | On-demand | Dynamic road network visualization with animated particle flow |
-| 📹 **Public CCTV** | TfL, Austin, NSW Transport | 5 minutes | Live camera feeds projected onto their exact geographic locations |
-
----
-
-## 🎯 Why WorldView-UI?
-
-This project serves multiple purposes:
-
-- **Educational resource** – Demonstrates integration of diverse real-time data sources
-- **Geospatial experimentation** – Showcases CesiumJS capabilities with modern React patterns
-- **Open data advocacy** – Highlights the wealth of publicly available geospatial information
-- **Tactical interface design** – Explores effective visualization of complex data streams
-
-Unlike traditional geospatial applications, WorldView-UI prioritizes:
-
-- **Performance** – Handles thousands of moving entities at 60fps
-- **Visual clarity** – Military-inspired design language reduces cognitive load
-- **Extensibility** – Modular architecture makes adding new data layers straightforward
+It is a place to learn how live open data, CesiumJS and React fit together, and to try out new map layers.
 
 ---
 
@@ -68,7 +40,7 @@ Unlike traditional geospatial applications, WorldView-UI prioritizes:
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│                    Browser (Next.js App)                      │
+│                    Browser (Next.js App)                     │
 │  ┌────────────────────────────────────────────────────────┐  │
 │  │ • Client page (`app/page.tsx`) + dynamic Cesium load   │  │
 │  │ • Earthquakes fetch directly from USGS                 │  │
@@ -78,7 +50,7 @@ Unlike traditional geospatial applications, WorldView-UI prioritizes:
                              │ fetch /api/*
                              ▼
 ┌──────────────────────────────────────────────────────────────┐
-│              Next.js API Routes (serverless)                   │
+│              Next.js API Routes (serverless)                 │
 │  • /api/flights        – FR24 + adsb.fi fallback             │
 │  • /api/flights/live   – adsb.fi regional (4 s cache)        │
 │  • /api/satellites     – TLE proxy (2 h cache)               │
@@ -104,9 +76,9 @@ Unlike traditional geospatial applications, WorldView-UI prioritizes:
 
 ### Frontend
 - **Framework**: Next.js 16 (App Router) with React 19
-- **3D Rendering**: CesiumJS 1.138 via Resium React bindings
+- **3D Rendering**: CesiumJS 1.139 via Resium React bindings
 - **Styling**: Tailwind CSS 4 with custom tactical theme
-- **Language**: TypeScript 5.7 (strict mode)
+- **Language**: TypeScript 5.9 (strict mode)
 - **Build Tool**: Built-in Next.js compiler (SWC)
 
 ### Backend (API Routes)
@@ -124,25 +96,22 @@ Unlike traditional geospatial applications, WorldView-UI prioritizes:
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js 20.x or later
+- Node.js 20.9 or later (`.nvmrc` uses 24)
 - npm 10.x or later
 - Git
 
 ### Installation
 ```bash
 # Clone the repository
-git clone https://github.com/shez1461/worldview-ui.git
+git clone https://github.com/mohamedshez/worldview-ui.git
 cd worldview-ui
 
 # Install dependencies
 npm install
-
-# Copy environment variable template
-cp .env.local.example .env.local
 ```
 
 ### Environment Configuration
-WorldView-UI requires several API keys to function fully. Edit `.env.local` after copying:
+WorldView-UI needs several API keys for all its layers. Create a file called `.env.local` and add the ones you have:
 
 ```bash
 # Required for 3D terrain and imagery (falls back to OSM if missing)
@@ -271,7 +240,6 @@ worldview-ui/
 │       ├── AudioToggle.tsx      # Mute/unmute button
 │       ├── Crosshair.tsx        # Centre reticle overlay
 │       └── FilmGrain.tsx        # Canvas-based analogue noise
-├── .env.local.example           # Environment variable template
 ├── next.config.ts               # Next.js configuration
 ├── postcss.config.mjs           # Tailwind v4 PostCSS plugin
 └── tsconfig.json                # TypeScript configuration
@@ -303,8 +271,8 @@ Cycle through post-processing effects for different analytical perspectives:
 |------|--------------|----------|
 | Standard | Clean, unprocessed view | General observation |
 | CRT | Scanlines, chromatic aberration | Retro tactical aesthetic |
-| Night Vision | Green phosphor, noise grain | Low-light scenarios |
-| FLIR | Thermal palette, edge detection | Heat signature analysis |
+| Night Vision | Green phosphor, noise grain | A night-vision look |
+| FLIR | Thermal palette, edge detection | A thermal-camera look |
 
 ### 🌐 Map Layers
 
@@ -421,7 +389,7 @@ This project builds upon concepts from [kevtoe/worldview](https://github.com/kev
 
 > **No API keys are included in this repository.**
 
-All credentials must be provided via environment variables. The repository includes `.env.local.example` as a template only.
+All credentials must be provided via environment variables. Keep them in `.env.local`, which Git ignores.
 
 **Before committing, verify:**
 
@@ -430,4 +398,4 @@ All credentials must be provided via environment variables. The repository inclu
 - [ ] Google API key is restricted by HTTP referrer
 - [ ] Budget alerts are set in Google Cloud Console
 
-If you discover a security issue, please [open a private vulnerability report](https://github.com/shez1461/worldview-ui/security/advisories/new) via GitHub.
+If you discover a security issue, please [open a private vulnerability report](https://github.com/mohamedshez/worldview-ui/security/advisories/new) via GitHub.
